@@ -20,6 +20,7 @@
   <div class="bar">
     <div class="logo" id="homeBtn">Kay<span>zer</span></div>
     <div class="header-actions">
+      <button class="nav-btn" id="randomBtn" title="Surprise me">🎲</button>
       <button class="nav-btn" id="themeBtn" title="Toggle theme">☀</button>
       <button class="nav-btn font-btn" id="fontBtn" title="Font size">A</button>
       <button class="nav-btn" id="myListBtn">My List</button>
@@ -34,17 +35,23 @@
 </header>
 
 <main>
+  <!-- 26: Featured banner -->
+  <section id="featuredBanner" class="featured" hidden></section>
+
   <section id="viewBrowseRails">
     <div class="filters">
       <div class="chips" id="genreChips"></div>
-      <select id="yearFilter">
-        <option value="">All Years</option>
-      </select>
+      <select id="yearFilter"><option value="">All Years</option></select>
     </div>
 
     <div class="row-section" id="continueSection" hidden>
       <h2>Continue Watching</h2>
       <div class="strip-row" id="continueRail"></div>
+    </div>
+
+    <div class="row-section" id="becauseSection" hidden>
+      <h2 id="becauseTitle">Because You Watched</h2>
+      <div class="strip-row" id="becauseRail"></div>
     </div>
 
     <div class="row-section" id="filterSection" hidden>
@@ -57,13 +64,29 @@
     </div>
 
     <div class="row-section">
-      <h2>Trending Movies</h2>
+      <div class="row-head">
+        <h2>Trending</h2>
+        <div class="toggle" id="trendToggle">
+          <button data-trend="day" class="active">Today</button>
+          <button data-trend="week">This Week</button>
+        </div>
+      </div>
       <div class="strip-row skeleton-row" id="trendingMovies"></div>
     </div>
 
     <div class="row-section">
       <h2>Trending TV</h2>
       <div class="strip-row skeleton-row" id="trendingTV"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>New Releases</h2>
+      <div class="strip-row skeleton-row" id="upcoming"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Anime</h2>
+      <div class="strip-row skeleton-row" id="animeRail"></div>
     </div>
 
     <div class="row-section">
@@ -89,7 +112,11 @@
   <section id="viewMyList" hidden>
     <h2 style="margin-bottom:20px">My Watchlist</h2>
     <div class="grid" id="myListGrid"></div>
-    <div class="status" id="myListStatus" style="margin-top:20px"></div>
+    <div id="myListEmpty" class="empty-state" hidden>
+      <div class="empty-icon">🎬</div>
+      <p>Your watchlist is empty.</p>
+      <p class="empty-hint">Browse movies to add something.</p>
+    </div>
   </section>
 </main>
 
@@ -103,8 +130,16 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
         Telegram
       </a>
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Requests
+      </a>
     </div>
   </div>
+  <div class="footer-disclaimer">
+    <strong>Disclaimer:</strong> Kayzer does not host, upload, or store any media files on its servers. All content is provided by third-party APIs and embedded players. We do not own the rights to any movie, TV show, or media displayed on this site. All trademarks, titles, and copyrights belong to their respective owners. If you are a copyright holder and believe your content is being shared improperly, contact us via our Telegram channel for prompt removal.
+  </div>
+  <div class="footer-copy">Kayzer © 2026 · Powered by TMDB</div>
 </footer>
 
 <div class="welcome-modal" id="welcomeModal" hidden>
@@ -117,9 +152,15 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
       Join Telegram
     </a>
+    <p class="welcome-credit">Powered by TMDB</p>
     <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
   </div>
 </div>
+
+<!-- 16: floating telegram bubble -->
+<a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-bubble" aria-label="Telegram">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+</a>
 
 <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
 <script src="index.js"></script>
