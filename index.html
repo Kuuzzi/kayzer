@@ -9,7 +9,7 @@
 <body>
 <header>
   <div class="bar">
-    <div class="logo">Kay<span>zer</span></div>
+    <div class="logo" id="homeBtn">Kay<span>zer</span></div>
     <form class="search" id="searchForm">
       <input id="q" placeholder="Search movies…" autocomplete="off">
       <button type="submit">Search</button>
@@ -18,17 +18,44 @@
 </header>
 
 <main>
-  <div class="status" id="status">Loading…</div>
-  <div class="grid" id="grid"></div>
-  <div class="pager">
-    <button id="prev">‹ Prev</button>
-    <button id="next">Next ›</button>
-  </div>
-</main>
+  <section id="viewBrowse">
+    <div class="status" id="status">Loading…</div>
+    <div class="grid" id="grid"></div>
+    <div class="pager">
+      <button id="prev">‹ Prev</button>
+      <button id="next">Next ›</button>
+    </div>
+  </section>
 
-<div class="modal" id="modal">
-  <div class="sheet" id="sheet"></div>
-</div>
+  <section id="viewWatch" class="watch-view" hidden>
+    <div class="watch-grid">
+      <div class="player-panel">
+        <button class="back" id="backBtn">‹ Back</button>
+        <div class="player-frame" id="playerFrame">
+          <div class="player-placeholder">Press ▶ Watch to start</div>
+        </div>
+        <div class="player-meta">
+          <h1 id="wTitle">—</h1>
+          <div class="sub" id="wSub"></div>
+          <div class="overview" id="wOverview"></div>
+          <div class="genres" id="wGenres"></div>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <h3>Recommended</h3>
+        <div class="rail-list" id="recRail"></div>
+      </aside>
+    </div>
+
+    <div class="top-strip">
+      <div class="strip-head">
+        <h3>Top Rated</h3>
+      </div>
+      <div class="strip-row" id="topRail"></div>
+    </div>
+  </section>
+</main>
 
 <script src="app.js"></script>
 </body>
