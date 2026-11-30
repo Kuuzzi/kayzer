@@ -99,18 +99,23 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
      color:var(--dim);padding:3px 9px;border-radius:99px;font-size:12px;
      margin:0 6px 6px 0}
 
-/* inline telegram — matches the search button style */
+/* Telegram Button (Card style) */
 .tg-inline{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  margin-top:14px;
-  background:var(--acc);border:0;color:#fff;font-weight:600;font-size:14px;
-  padding:10px 18px;border-radius:10px;cursor:pointer;text-decoration:none;
-  transition:filter .15s, transform .15s;width:fit-content;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  margin-top:18px;width:100%;
+  background:rgba(255,77,90,0.08);
+  border:1px solid var(--acc);color:var(--txt);
+  font-weight:600;font-size:14px;
+  padding:12px 18px;border-radius:10px;cursor:pointer;text-decoration:none;
+  transition:all .2s ease;
 }
-.tg-inline:hover{filter:brightness(1.1)}
-.tg-inline:active{transform:translateY(1px)}
-.tg-inline svg{flex-shrink:0}
-.tg-rail{margin-top:14px;width:100%}
+.tg-inline:hover{
+  background:var(--acc);color:#fff;transform:translateY(-1px);
+  box-shadow:0 4px 12px rgba(255,77,90,.2);
+}
+.tg-inline svg{flex-shrink:0;transition:transform .2s}
+.tg-inline:hover svg{transform:scale(1.1)}
+.tg-rail{width:100%}
 
 .rail{background:var(--panel);border:1px solid var(--line);border-radius:14px;
       padding:14px;max-height:640px;overflow:auto}
@@ -201,5 +206,4 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
   .strip-card{flex:0 0 100px}
   .strip-card img{width:100px;height:150px}
   .skeleton-row .skeleton-card{flex:0 0 100px;height:150px}
-  .tg-inline{width:100%}
-}
+          }
