@@ -25,11 +25,9 @@ async function api(path, params={}){
   return r.json();
 }
 
-/* theme + font */
 document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "dark");
 document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
 
-/* providers */
 const PROVIDERS = [
   { name: "Stream #1",
     movie: id => `https://vidlink.pro/movie/${id}?primaryColor=ff4d5a&autoplay=false`,
@@ -70,12 +68,15 @@ const $miniClose   = document.getElementById("miniClose");
 const $actions     = document.getElementById("actions");
 const $themeBtn    = document.getElementById("themeBtn");
 const $fontBtn     = document.getElementById("fontBtn");
+const $dlModal     = document.getElementById("dlModal");
+const $dlClose     = document.getElementById("dlClose");
+const $dlTitle     = document.getElementById("dlModalTitle");
+const $dlLink      = document.getElementById("dlModalLink");
 
 let currentProvider = 0;
 let currentSeason = 1, currentEpisode = 1;
 let miniActive = false;
 
-/* localstorage */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
 function saveWL(l){ localStorage.setItem(WL_KEY, JSON.stringify(l)) }
 function toggleWL(m){
@@ -92,7 +93,6 @@ function addCW(m){
   localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10)));
 }
 
-/* player */
 function renderPlayer(){
   if(!mediaId) return;
   const p = PROVIDERS[currentProvider];
@@ -137,7 +137,6 @@ async function buildTVBar(){
   }catch(e){ console.error(e); }
 }
 
-/* find download link */
 function findDownload(m){
   if(typeof DOWNLOADS === "undefined" || !Array.isArray(DOWNLOADS)) return null;
   const norm = (str) => (str || "").trim().toLowerCase();
@@ -170,7 +169,7 @@ async function loadDetails(){
       </button>
       <button class="action-btn" id="shareBtn">↗ Share</button>
       ${dl
-        ? `<a class="action-btn" id="dlBtn" href="${esc(dl.link)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">⬇ Download</a>`
+        ? `<button class="action-btn" id="dlBtn">⬇ Download</button>`
         : `<button class="action-btn" id="dlBtn" disabled title="No download link added yet">⬇ Download (Not Available)</button>`
       }`;
 
@@ -188,10 +187,20 @@ async function loadDetails(){
         setTimeout(() => btn.textContent = "↗ Share", 1500);
       }catch{ prompt("Copy this link:", url); }
     });
+    if(dl){
+      document.getElementById("dlBtn").addEventListener("click", () => {
+        $dlTitle.textContent = `${m.title}${m.year ? ' ('+m.year+')' : ''}`;
+        $dlLink.href = dl.link;
+        $dlModal.hidden = false;
+      });
+    }
   }catch(e){ console.error(e); }
 }
 
-/* rails */
+$dlClose.addEventListener("click", () => $dlModal.hidden = true);
+$dlModal.addEventListener("click", e => { if(e.target === $dlModal) $dlModal.hidden = true; });
+document.addEventListener("keydown", e => { if(e.key === "Escape") $dlModal.hidden = true; });
+
 function skeletonRail(n=8){
   $topRail.innerHTML = "";
   $topRail.classList.add("skeleton-row");
@@ -266,7 +275,6 @@ function renderTopRail(items){
   });
 }
 
-/* mini-player */
 window.addEventListener("scroll", () => {
   $backToTop.classList.toggle("visible", window.scrollY > 400);
   if(!mediaId) return;
@@ -284,7 +292,6 @@ $miniClose.addEventListener("click", () => {
   $miniContent.innerHTML = "";
 });
 
-/* header buttons */
 $form.addEventListener("submit", e => {
   e.preventDefault();
   window.location.href = `index.html?q=${encodeURIComponent($q.value.trim())}`;
@@ -304,7 +311,6 @@ $fontBtn.addEventListener("click", () => {
   document.documentElement.style.setProperty("--font-scale", f);
 });
 
-/* init */
 async function init(){
   if(!mediaId){
     $playerFrame.innerHTML = `<div class="player-placeholder">No movie selected.</div>`;
