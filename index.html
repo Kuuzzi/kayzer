@@ -18,8 +18,32 @@
 </header>
 
 <main>
-  <section id="viewBrowse">
-    <div class="status" id="status">Loading…</div>
+  <!-- Browse Rails -->
+  <section id="viewBrowseRails">
+    <div class="row-section">
+      <h2>Trending Movies</h2>
+      <div class="strip-row" id="trendingMovies"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Trending TV</h2>
+      <div class="strip-row" id="trendingTV"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Now Playing</h2>
+      <div class="strip-row" id="nowPlaying"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Top Rated</h2>
+      <div class="strip-row" id="topRated"></div>
+    </div>
+  </section>
+
+  <!-- Search / Category Grid -->
+  <section id="viewBrowse" hidden>
+    <div class="status" id="status"></div>
     <div class="grid" id="grid"></div>
     <div class="pager">
       <button id="prev">‹ Prev</button>
