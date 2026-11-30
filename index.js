@@ -5,6 +5,7 @@ const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
 const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
+const WELCOME_KEY = "kayzer_welcome_seen";
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -25,19 +26,11 @@ async function api(path, params={}){
   return r.json();
 }
 
-/* ---------- theme + font ---------- */
-function initTheme(){
-  const t = localStorage.getItem(THEME_KEY) || "dark";
-  document.documentElement.setAttribute("data-theme", t);
-}
-initTheme();
-function initFont(){
-  const f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
-  document.documentElement.style.setProperty("--font-scale", f);
-}
-initFont();
+/* theme + font */
+document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "dark");
+document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
 
-/* ---------- localStorage helpers ---------- */
+/* localstorage */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
 function saveWL(l){ localStorage.setItem(WL_KEY, JSON.stringify(l)) }
 function toggleWL(m){
@@ -54,7 +47,7 @@ function addCW(m){
   localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10)));
 }
 
-/* ---------- elements ---------- */
+/* elements */
 const $viewBrowseRails = document.getElementById("viewBrowseRails");
 const $viewBrowse      = document.getElementById("viewBrowse");
 const $viewMyList      = document.getElementById("viewMyList");
@@ -82,10 +75,13 @@ const $filterNext       = document.getElementById("filterNext");
 const $themeBtn         = document.getElementById("themeBtn");
 const $fontBtn          = document.getElementById("fontBtn");
 const $downloadsBtn     = document.getElementById("downloadsBtn");
+const $welcomeModal     = document.getElementById("welcomeModal");
+const $welcomeClose     = document.getElementById("welcomeClose");
+const $welcomeSkip      = document.getElementById("welcomeSkip");
 
 let page = 1, query = "", totalPages = 1;
 
-/* ---------- genre + year filter data ---------- */
+/* genre + year */
 const GENRES = [
   { id: 28, name: "Action" }, { id: 35, name: "Comedy" },
   { id: 27, name: "Horror" }, { id: 18, name: "Drama" },
@@ -147,11 +143,10 @@ async function loadFiltered(){
     $filterNext.disabled = filterPage >= filterTotal;
   }catch(e){ console.error(e); }
 }
-
 $filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; loadFiltered(); } });
 $filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filterPage++; loadFiltered(); } });
 
-/* ---------- skeletons ---------- */
+/* skeletons */
 function showSkeletons(el, n=8){
   el.innerHTML = "";
   for(let i=0;i<n;i++){
@@ -161,7 +156,7 @@ function showSkeletons(el, n=8){
   }
 }
 
-/* ---------- rails ---------- */
+/* rails */
 function makeStripCard(m){
   const el = document.createElement("div");
   el.className = "strip-card";
@@ -209,7 +204,7 @@ async function loadRails(){
   } catch(e){ console.error(e); }
 }
 
-/* ---------- grid ---------- */
+/* grid */
 function posterCard(m){
   const card = document.createElement("div");
   card.className = "card";
@@ -266,7 +261,7 @@ async function loadGrid(){
   }
 }
 
-/* ---------- views ---------- */
+/* views */
 function showRailsView(){
   $viewBrowseRails.hidden = false;
   $viewBrowse.hidden = true;
@@ -289,7 +284,7 @@ function showMyListView(){
   list.forEach(m => $myListGrid.appendChild(posterCard(m)));
 }
 
-/* ---------- autocomplete ---------- */
+/* autocomplete */
 let acTimer;
 $q.addEventListener("input", () => {
   clearTimeout(acTimer);
@@ -324,7 +319,7 @@ document.addEventListener("click", e => {
   if(!e.target.closest(".search")) $ac.classList.remove("open");
 });
 
-/* ---------- events ---------- */
+/* events */
 $form.addEventListener("submit", e => {
   e.preventDefault();
   query = $q.value.trim();
@@ -360,7 +355,23 @@ window.addEventListener("scroll", () => {
 });
 $backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
-/* ---------- init ---------- */
+/* welcome popup */
+function initWelcome(){
+  if(localStorage.getItem(WELCOME_KEY)) return;
+  $welcomeModal.hidden = false;
+  const close = () => {
+    $welcomeModal.hidden = true;
+    localStorage.setItem(WELCOME_KEY, "1");
+  };
+  $welcomeClose.addEventListener("click", close);
+  $welcomeSkip.addEventListener("click", close);
+  $welcomeModal.addEventListener("click", e => {
+    if(e.target === $welcomeModal) close();
+  });
+}
+initWelcome();
+
+/* init */
 const urlParams = new URLSearchParams(window.location.search);
 if(urlParams.has('q')){
   query = urlParams.get('q');
