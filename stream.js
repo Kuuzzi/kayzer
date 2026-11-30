@@ -13,6 +13,7 @@ function normalize(raw){
     poster:   raw.poster_path ? IMG_BASE + raw.poster_path : null,
     rating:   raw.vote_average,
     overview: raw.overview || "No description.",
+    type:     raw.title ? 'movie' : 'tv'
   };
 }
 
@@ -35,22 +36,47 @@ const PROVIDERS = [
 
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get('id');
+const mediaType = urlParams.get('type') || 'movie';
 
 const $playerFrame = document.getElementById("playerFrame");
 const $sourceBar   = document.getElementById("sourceBar");
 const $recRail     = document.getElementById("recRail");
+const $recWrap     = document.getElementById("recRailWrap");
 const $topRail     = document.getElementById("topRail");
 const $form        = document.getElementById("searchForm");
 const $q           = document.getElementById("q");
+const $backToTop   = document.getElementById("backToTop");
 
 let currentProvider = 0;
 
-/* search in header routes back to index */
+/* header search → back to index with query */
 $form.addEventListener("submit", e => {
   e.preventDefault();
   const q = $q.value.trim();
   window.location.href = `index.html?q=${encodeURIComponent(q)}`;
 });
+
+/* skeletons */
+function skeletonRail(n=8){
+  $topRail.innerHTML = "";
+  $topRail.classList.add("skeleton-row");
+  for(let i=0;i<n;i++){
+    const s = document.createElement("div");
+    s.className = "skeleton-card";
+    $topRail.appendChild(s);
+  }
+}
+function skeletonRec(n=6){
+  $recRail.innerHTML = "";
+  $recWrap.classList.add("skeleton-rail");
+  for(let i=0;i<n;i++){
+    const s = document.createElement("div");
+    s.className = "rec-skel";
+    s.innerHTML = `<div class="thumb"></div>
+      <div class="lines"><div></div><div></div></div>`;
+    $recRail.appendChild(s);
+  }
+}
 
 function renderPlayer(id){
   const p = PROVIDERS[currentProvider];
@@ -82,9 +108,11 @@ async function loadWatchPage(){
 
   buildSourceBar();
   renderPlayer(movieId);
+  skeletonRec(6);
+  skeletonRail(8);
 
   try{
-    const d = await api("/movie/" + movieId);
+    const d = await api(`/${mediaType}/${movieId}`);
     const m = normalize(d);
     document.getElementById("wTitle").textContent = m.title;
     document.getElementById("wSub").textContent =
@@ -93,12 +121,12 @@ async function loadWatchPage(){
     document.getElementById("wGenres").innerHTML =
       (d.genres || []).map(g => `<span class="tag">${esc(g.name)}</span>`).join("");
   }catch(e){
-    console.error("Failed to load movie details", e);
+    console.error("Failed to load details", e);
   }
 
   try{
     const [recs, top] = await Promise.all([
-      api(`/movie/${movieId}/recommendations`).catch(()=>({results:[]})),
+      api(`/${mediaType}/${movieId}/recommendations`).catch(()=>({results:[]})),
       api("/movie/top_rated", {page:1}).catch(()=>({results:[]})),
     ]);
     renderRecRail((recs.results || []).slice(0,10).map(normalize));
@@ -109,6 +137,7 @@ async function loadWatchPage(){
 }
 
 function renderRecRail(items){
+  $recWrap.classList.remove("skeleton-rail");
   if(!items.length){
     $recRail.innerHTML = `<div class="y">No recommendations.</div>`;
     return;
@@ -125,13 +154,14 @@ function renderRecRail(items){
         <div class="y">${m.year || "—"}</div>
       </div>`;
     el.addEventListener("click", () => {
-      window.location.href = `stream.html?id=${m.id}`;
+      window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
     });
     $recRail.appendChild(el);
   });
 }
 
 function renderTopRail(items){
+  $topRail.classList.remove("skeleton-row");
   if(!items.length){ $topRail.innerHTML = ""; return; }
   $topRail.innerHTML = "";
   items.forEach(m => {
@@ -142,10 +172,18 @@ function renderTopRail(items){
       <div class="t">${esc(m.title)}</div>
       <div class="y">${m.year || "—"}</div>`;
     el.addEventListener("click", () => {
-      window.location.href = `stream.html?id=${m.id}`;
+      window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
     });
     $topRail.appendChild(el);
   });
 }
+
+/* 29: back to top */
+window.addEventListener("scroll", () => {
+  $backToTop.classList.toggle("visible", window.scrollY > 400);
+});
+$backToTop.addEventListener("click", () => {
+  window.scrollTo({top:0, behavior:"smooth"});
+});
 
 loadWatchPage();
