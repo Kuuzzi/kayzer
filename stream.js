@@ -5,6 +5,7 @@ const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
 const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
+const WELCOME_KEY = "kayzer_welcome_seen";
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -70,6 +71,11 @@ const $miniClose   = document.getElementById("miniClose");
 const $actions     = document.getElementById("actions");
 const $themeBtn    = document.getElementById("themeBtn");
 const $fontBtn     = document.getElementById("fontBtn");
+
+/* welcome popup elements */
+const $welcomeModal = document.getElementById("welcomeModal");
+const $welcomeClose = document.getElementById("welcomeClose");
+const $welcomeSkip  = document.getElementById("welcomeSkip");
 
 let currentProvider = 0;
 let currentSeason = 1, currentEpisode = 1;
@@ -137,6 +143,18 @@ async function buildTVBar(){
   }catch(e){ console.error(e); }
 }
 
+/* find download link for the current movie */
+function findDownload(m){
+  if(typeof DOWNLOADS === "undefined" || !Array.isArray(DOWNLOADS)) return null;
+  const norm = (str) => (str || "").trim().toLowerCase();
+  const target = norm(m.title);
+  return DOWNLOADS.find(d => {
+    const tMatch = norm(d.title) === target;
+    const yMatch = !d.year || !m.year || String(d.year) === String(m.year);
+    return tMatch && yMatch;
+  }) || null;
+}
+
 async function loadDetails(){
   try{
     const d = await api(`/${mediaType}/${mediaId}`);
@@ -148,12 +166,20 @@ async function loadDetails(){
     document.getElementById("wOverview").textContent = d.overview || m.overview;
     document.getElementById("wGenres").innerHTML =
       (d.genres || []).map(g => `<span class="tag">${esc(g.name)}</span>`).join("");
+
     const saved = isWL(m.id);
+    const dl = findDownload(m);
+
     $actions.innerHTML = `
       <button class="action-btn ${saved?'active':''}" id="wlBtn">
         ${saved?'✓ In Watchlist':'+ Add to Watchlist'}
       </button>
-      <button class="action-btn" id="shareBtn">↗ Share</button>`;
+      <button class="action-btn" id="shareBtn">↗ Share</button>
+      ${dl
+        ? `<a class="action-btn" id="dlBtn" href="${esc(dl.link)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">⬇ Download</a>`
+        : `<button class="action-btn" id="dlBtn" disabled title="No download link added yet">⬇ Download (Not Available)</button>`
+      }`;
+
     document.getElementById("wlBtn").addEventListener("click", e => {
       const added = toggleWL(m);
       e.target.classList.toggle("active", added);
@@ -285,6 +311,22 @@ $fontBtn.addEventListener("click", () => {
   localStorage.setItem(FONT_KEY, f);
   document.documentElement.style.setProperty("--font-scale", f);
 });
+
+/* welcome popup */
+function initWelcome(){
+  if(localStorage.getItem(WELCOME_KEY)) return;
+  $welcomeModal.hidden = false;
+  const close = () => {
+    $welcomeModal.hidden = true;
+    localStorage.setItem(WELCOME_KEY, "1");
+  };
+  $welcomeClose.addEventListener("click", close);
+  $welcomeSkip.addEventListener("click", close);
+  $welcomeModal.addEventListener("click", e => {
+    if(e.target === $welcomeModal) close();
+  });
+}
+initWelcome();
 
 /* init */
 async function init(){
