@@ -19,20 +19,42 @@
 <header>
   <div class="bar">
     <div class="logo" id="homeBtn">Kay<span>zer</span></div>
-    <form class="search" id="searchForm" style="position:relative">
+    <div class="header-actions">
+      <button class="nav-btn" id="themeBtn" title="Toggle theme">☀</button>
+      <button class="nav-btn font-btn" id="fontBtn" title="Font size">A</button>
+      <button class="nav-btn" id="myListBtn">My List</button>
+      <button class="nav-btn" id="downloadsBtn">Downloads</button>
+    </div>
+    <form class="search" id="searchForm">
       <input id="q" placeholder="Search movies…" autocomplete="off">
       <div class="autocomplete" id="autocomplete"></div>
       <button type="submit">Search</button>
     </form>
-    <button class="nav-btn" id="myListBtn">My List</button>
   </div>
 </header>
 
 <main>
   <section id="viewBrowseRails">
+    <!-- Genre/Year filters -->
+    <div class="filters">
+      <div class="chips" id="genreChips"></div>
+      <select id="yearFilter">
+        <option value="">All Years</option>
+      </select>
+    </div>
+
     <div class="row-section" id="continueSection" hidden>
       <h2>Continue Watching</h2>
       <div class="strip-row" id="continueRail"></div>
+    </div>
+
+    <div class="row-section" id="filterSection" hidden>
+      <h2 id="filterTitle">Results</h2>
+      <div class="grid" id="filterGrid"></div>
+      <div class="pager">
+        <button id="filterPrev">‹ Prev</button>
+        <button id="filterNext">Next ›</button>
+      </div>
     </div>
 
     <div class="row-section">
