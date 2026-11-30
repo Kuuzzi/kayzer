@@ -52,12 +52,20 @@
           <div class="overview" id="wOverview"></div>
           <div class="genres" id="wGenres"></div>
           <div class="actions" id="actions"></div>
+          <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-inline">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+            Join Telegram
+          </a>
         </div>
       </div>
 
       <aside class="rail skeleton-rail" id="recRailWrap">
         <h3>Recommended</h3>
         <div class="rail-list" id="recRail"></div>
+        <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-inline tg-rail">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+          Join Telegram
+        </a>
       </aside>
     </div>
 
@@ -68,26 +76,25 @@
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">Kay<span>zer</span></div>
-    <div class="footer-links">
-      <a href="index.html">Browse</a>
-      <a href="downloads.html">Downloads</a>
-      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-        Telegram
-      </a>
-    </div>
-  </div>
-</footer>
-
 <div class="mini-player" id="miniPlayer" hidden>
   <div class="mini-content" id="miniContent"></div>
   <button class="mini-close" id="miniClose">×</button>
 </div>
 
 <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+
+<!-- Download modal -->
+<div class="dl-modal" id="dlModal" hidden>
+  <div class="dl-sheet">
+    <button class="dl-close" id="dlClose">×</button>
+    <h2>Download Available</h2>
+    <p id="dlModalTitle">—</p>
+    <a id="dlModalLink" href="#" target="_blank" rel="noopener" class="dl-cta">
+      ⬇ Open Download Link
+    </a>
+    <p class="dl-hint">Link opens in a new tab. Use an ad blocker if needed.</p>
+  </div>
+</div>
 
 <script src="downloads.js"></script>
 <script src="stream.js"></script>
