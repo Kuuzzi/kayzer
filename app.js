@@ -3,6 +3,10 @@ const API_BASE = "https://api.themoviedb.org/3";
 const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 
+/* ---------- helpers ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, c => (
+  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
 function normalize(raw){
   return {
     id:       raw.id,
@@ -23,20 +27,32 @@ async function api(path, params={}){
   return r.json();
 }
 
+/* ---------- state ---------- */
 let page = 1, query = "", totalPages = 1;
 
-const $grid   = document.getElementById("grid");
-const $status = document.getElementById("status");
-const $prev   = document.getElementById("prev");
-const $next   = document.getElementById("next");
-const $modal  = document.getElementById("modal");
-const $sheet  = document.getElementById("sheet");
-const $form   = document.getElementById("searchForm");
-const $q      = document.getElementById("q");
+/* ---------- elements ---------- */
+const $grid        = document.getElementById("grid");
+const $status      = document.getElementById("status");
+const $prev        = document.getElementById("prev");
+const $next        = document.getElementById("next");
+const $form        = document.getElementById("searchForm");
+const $q           = document.getElementById("q");
+const $home        = document.getElementById("homeBtn");
+const $viewBrowse  = document.getElementById("viewBrowse");
+const $viewWatch   = document.getElementById("viewWatch");
+const $playerFrame = document.getElementById("playerFrame");
+const $recRail     = document.getElementById("recRail");
+const $topRail     = document.getElementById("topRail");
+const $back        = document.getElementById("backBtn");
 
-function esc(s){ return s.replace(/[&<>"']/g, c => (
-  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* ---------- views ---------- */
+function showView(name){
+  $viewBrowse.hidden = name !== "browse";
+  $viewWatch.hidden  = name !== "watch";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
 
+/* ---------- browse ---------- */
 function posterCard(m){
   const card = document.createElement("div");
   card.className = "card";
@@ -49,7 +65,7 @@ function posterCard(m){
       <div class="title">${esc(m.title)}</div>
       <div class="year">${m.year || "—"}</div>
     </div>`;
-  card.addEventListener("click", () => openDetail(m));
+  card.addEventListener("click", () => watchDashboard(m));
   return card;
 }
 
@@ -74,45 +90,94 @@ async function load(){
   }
 }
 
-async function openDetail(m){
-  $sheet.innerHTML = `<div class="hero"><div>
-      <h2>${esc(m.title)}</h2>
-      <div class="sub">${m.year || "—"} ${m.rating ? "· ★ " + m.rating.toFixed(1) : ""}</div>
-      <div class="overview">${esc(m.overview)}</div>
-    </div></div>`;
-  $modal.classList.add("open");
+/* ---------- watch dashboard ---------- */
+async function watchDashboard(m){
+  showView("watch");
+  $playerFrame.innerHTML = `<div class="player-placeholder">Loading player…</div>`;
+  document.getElementById("wTitle").textContent = m.title;
+  document.getElementById("wSub").textContent =
+    `${m.year || "—"}${m.rating ? " · ★ " + Number(m.rating).toFixed(1) : ""}`;
+  document.getElementById("wOverview").textContent = m.overview || "";
+  document.getElementById("wGenres").innerHTML = "";
+
+  $playerFrame.innerHTML = `
+    <iframe src="https://multiembed.mov/?video_id=${m.id}&tmdb=1"
+            allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+
   try{
     const d = await api("/movie/" + m.id);
-    const genres = (d.genres || []).map(g =>
-      `<span class="tag">${esc(g.name)}</span>`).join("");
-    const runtime = d.runtime ? d.runtime + " min" : "";
-    $sheet.innerHTML = `
-      <button class="close" aria-label="close">×</button>
-      <div class="hero">
-        ${m.poster ? `<img src="${m.poster}" alt="">` : ""}
-        <div>
-          <h2>${esc(m.title)}</h2>
-          <div class="sub">${m.year || "—"} ${runtime ? "· " + runtime : ""}
-            ${d.vote_average ? "· ★ " + d.vote_average.toFixed(1) : ""}</div>
-          <div class="overview">${esc(d.overview || m.overview)}</div>
-          <div style="margin-top:12px">${genres}</div>
-        </div>
-      </div>`;
-    $sheet.querySelector(".close").addEventListener("click", closeModal);
+    document.getElementById("wGenres").innerHTML =
+      (d.genres || []).map(g =>
+        `<span class="tag">${esc(g.name)}</span>`).join("");
+    if (d.runtime) {
+      document.getElementById("wSub").textContent += ` · ${d.runtime} min`;
+    }
+    if (d.overview) {
+      document.getElementById("wOverview").textContent = d.overview;
+    }
   }catch(_){}
+
+  const [recs, top] = await Promise.all([
+    api(`/movie/${m.id}/recommendations`).catch(()=>({results:[]})),
+    api("/movie/top_rated", {page:1}).catch(()=>({results:[]})),
+  ]);
+  renderRecRail((recs.results || []).slice(0,10).map(normalize));
+  renderTopRail((top.results || []).slice(0,12).map(normalize));
 }
 
-function closeModal(){ $modal.classList.remove("open"); }
+function renderRecRail(items){
+  if(!items.length){
+    $recRail.innerHTML = `<div class="y">No recommendations.</div>`;
+    return;
+  }
+  $recRail.innerHTML = "";
+  items.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "rec-item";
+    el.innerHTML = `
+      ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">`
+                 : `<img alt="">`}
+      <div class="meta">
+        <div class="t">${esc(m.title)}</div>
+        <div class="y">${m.year || "—"}</div>
+      </div>`;
+    el.addEventListener("click", () => watchDashboard(m));
+    $recRail.appendChild(el);
+  });
+}
 
+function renderTopRail(items){
+  if(!items.length){ $topRail.innerHTML = ""; return; }
+  $topRail.innerHTML = "";
+  items.forEach(m => {
+    const el = document.createElement("div");
+    el.className = "strip-card";
+    el.innerHTML = `
+      ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">` : ``}
+      <div class="t">${esc(m.title)}</div>
+      <div class="y">${m.year || "—"}</div>`;
+    el.addEventListener("click", () => watchDashboard(m));
+    $topRail.appendChild(el);
+  });
+}
+
+/* ---------- events ---------- */
 $form.addEventListener("submit", e => {
   e.preventDefault();
   query = $q.value.trim();
   page = 1;
+  showView("browse");
   load();
 });
 $prev.addEventListener("click", () => { if(page>1){ page--; load(); } });
 $next.addEventListener("click", () => { if(page<totalPages){ page++; load(); } });
-$modal.addEventListener("click", e => { if(e.target === $modal) closeModal(); });
-document.addEventListener("keydown", e => { if(e.key === "Escape") closeModal(); });
+$home.addEventListener("click", () => {
+  query = ""; page = 1; $q.value = "";
+  showView("browse"); load();
+});
+$back.addEventListener("click", () => {
+  $playerFrame.innerHTML = `<div class="player-placeholder">Press ▶ Watch to start</div>`;
+  showView("browse");
+});
 
 load();
