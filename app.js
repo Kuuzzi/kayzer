@@ -101,7 +101,7 @@ async function watchDashboard(m){
   document.getElementById("wGenres").innerHTML = "";
 
   $playerFrame.innerHTML = `
-    <iframe src="https://multiembed.mov/?video_id=${m.id}&tmdb=1"
+    <iframe src="https://vidlink.pro/movie/${m.id}?primaryColor=ff4d5a&autoplay=false"
             allowfullscreen allow="autoplay; fullscreen"></iframe>`;
 
   try{
