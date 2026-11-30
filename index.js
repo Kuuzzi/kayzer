@@ -13,7 +13,7 @@ function normalize(raw){
     poster:   raw.poster_path ? IMG_BASE + raw.poster_path : null,
     rating:   raw.vote_average,
     overview: raw.overview || "No description.",
-    type:     raw.title ? 'movie' : 'tv' // infer type
+    type:     raw.title ? 'movie' : 'tv'
   };
 }
 
@@ -35,15 +35,27 @@ const $next             = document.getElementById("next");
 const $form             = document.getElementById("searchForm");
 const $q                = document.getElementById("q");
 const $home             = document.getElementById("homeBtn");
+const $backToTop        = document.getElementById("backToTop");
 
 let page = 1, query = "", totalPages = 1;
+
+/* 21: skeleton fillers */
+function showSkeletons(el, n=8){
+  el.innerHTML = "";
+  for(let i=0;i<n;i++){
+    const s = document.createElement("div");
+    s.className = "skeleton-card";
+    el.appendChild(s);
+  }
+}
 
 /* ---------- Rails ---------- */
 function makeStripCard(m){
   const el = document.createElement("div");
   el.className = "strip-card";
   el.innerHTML = `
-    ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">` : ``}
+    ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">`
+               : `<div style="width:150px;height:225px;background:#0a0c0f;border-radius:10px"></div>`}
     <div class="t">${esc(m.title)}</div>
     <div class="y">${m.year || "—"}</div>`;
   el.addEventListener("click", () => {
@@ -54,11 +66,16 @@ function makeStripCard(m){
 
 function renderRail(id, items){
   const $rail = document.getElementById(id);
+  $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
   items.forEach(m => $rail.appendChild(makeStripCard(m)));
 }
 
 async function loadRails(){
+  showSkeletons(document.getElementById("trendingMovies"));
+  showSkeletons(document.getElementById("trendingTV"));
+  showSkeletons(document.getElementById("nowPlaying"));
+  showSkeletons(document.getElementById("topRated"));
   try {
     const [trendingM, trendingT, nowPlaying, topRated] = await Promise.all([
       api("/trending/movie/day"),
@@ -66,7 +83,6 @@ async function loadRails(){
       api("/movie/now_playing"),
       api("/movie/top_rated")
     ]);
-
     renderRail("trendingMovies", (trendingM.results || []).slice(0, 20).map(normalize));
     renderRail("trendingTV",     (trendingT.results || []).slice(0, 20).map(normalize));
     renderRail("nowPlaying",     (nowPlaying.results || []).slice(0, 20).map(normalize));
@@ -96,24 +112,26 @@ function posterCard(m){
 }
 
 async function loadGrid(){
-  $status.textContent = "Loading…";
-  $grid.innerHTML = "";
+  $grid.classList.add("skeleton-grid");
+  showSkeletons($grid, 12);
+  $status.textContent = "";
   try{
     const data = query
       ? await api("/search/multi", {query, page})
       : await api("/movie/popular", {page});
     totalPages = Math.min(data.total_pages || 1, 500);
-    // Filter out people, keep movies and tv
     const items = (data.results || []).filter(r => r.media_type !== 'person').map(normalize);
-    
+    $grid.classList.remove("skeleton-grid");
+    $grid.innerHTML = "";
     if(!items.length){ $status.textContent = "Nothing found."; return; }
-    $status.textContent = "";
     const frag = document.createDocumentFragment();
     items.forEach(m => frag.appendChild(posterCard(m)));
     $grid.appendChild(frag);
     $prev.disabled = page <= 1;
     $next.disabled = page >= totalPages;
   }catch(e){
+    $grid.classList.remove("skeleton-grid");
+    $grid.innerHTML = "";
     $status.textContent = "Error: " + e.message;
   }
 }
@@ -133,18 +151,22 @@ $form.addEventListener("submit", e => {
   e.preventDefault();
   query = $q.value.trim();
   page = 1;
-  if (query) {
-    showGridView();
-    loadGrid();
-  } else {
-    showRailsView();
-  }
+  if (query) { showGridView(); loadGrid(); }
+  else { showRailsView(); }
 });
 $prev.addEventListener("click", () => { if(page>1){ page--; loadGrid(); } });
 $next.addEventListener("click", () => { if(page<totalPages){ page++; loadGrid(); } });
 $home.addEventListener("click", () => {
   query = ""; page = 1; $q.value = "";
   showRailsView();
+});
+
+/* 29: back to top */
+window.addEventListener("scroll", () => {
+  $backToTop.classList.toggle("visible", window.scrollY > 400);
+});
+$backToTop.addEventListener("click", () => {
+  window.scrollTo({top:0, behavior:"smooth"});
 });
 
 const urlParams = new URLSearchParams(window.location.search);
