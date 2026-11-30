@@ -49,7 +49,6 @@
         <div class="player-meta">
           <h1 id="wTitle">—</h1>
           <div class="sub" id="wSub"></div>
-          <div id="wTagline" class="tagline"></div>
           <div class="overview" id="wOverview"></div>
           <div class="genres" id="wGenres"></div>
           <div class="actions" id="actions"></div>
@@ -70,17 +69,6 @@
       </aside>
     </div>
 
-    <div class="detail-extras">
-      <div class="cast-row" id="castRow" hidden>
-        <h3>Cast</h3>
-        <div class="cast-strip" id="castStrip"></div>
-      </div>
-      <div class="providers-row" id="providersRow" hidden>
-        <h3>Where to Watch</h3>
-        <div class="providers-strip" id="providersStrip"></div>
-      </div>
-    </div>
-
     <div class="top-strip">
       <div class="strip-head"><h3>Top Rated</h3></div>
       <div class="strip-row skeleton-row" id="topRail"></div>
@@ -88,37 +76,10 @@
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">Kay<span>zer</span></div>
-    <div class="footer-links">
-      <a href="index.html">Browse</a>
-      <a href="downloads.html">Downloads</a>
-      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-        Telegram
-      </a>
-      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-        Requests
-      </a>
-    </div>
-  </div>
-  <div class="footer-disclaimer">
-    <strong>Disclaimer:</strong> Kayzer does not host, upload, or store any media files on its servers. All content is provided by third-party APIs and embedded players. We do not own the rights to any movie, TV show, or media displayed on this site. All trademarks, titles, and copyrights belong to their respective owners. If you are a copyright holder and believe your content is being shared improperly, contact us via our Telegram channel for prompt removal.
-  </div>
-  <div class="footer-copy">Kayzer © 2026 · Powered by TMDB</div>
-</footer>
-
 <div class="mini-player" id="miniPlayer" hidden>
   <div class="mini-content" id="miniContent"></div>
   <button class="mini-close" id="miniClose">×</button>
 </div>
-
-<!-- 16: tg bubble -->
-<a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-bubble" aria-label="Telegram">
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-</a>
 
 <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
 
@@ -128,16 +89,10 @@
     <button class="dl-close" id="dlClose">×</button>
     <h2>Download Available</h2>
     <p id="dlModalTitle">—</p>
-    <a id="dlModalLink" href="#" target="_blank" rel="noopener" class="dl-cta">⬇ Open Download Link</a>
+    <a id="dlModalLink" href="#" target="_blank" rel="noopener" class="dl-cta">
+      ⬇ Open Download Link
+    </a>
     <p class="dl-hint">Link opens in a new tab. Use an ad blocker if needed.</p>
-  </div>
-</div>
-
-<!-- Trailer modal -->
-<div class="dl-modal" id="trailerModal" hidden>
-  <div class="dl-sheet trailer-sheet">
-    <button class="dl-close" id="trailerClose">×</button>
-    <div id="trailerFrameWrap"></div>
   </div>
 </div>
 
