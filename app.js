@@ -3,6 +3,19 @@ const API_BASE = "https://api.themoviedb.org/3";
 const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 
+/* ---------- streaming providers ---------- */
+/* only sources confirmed alive in search results */
+const PROVIDERS = [
+  { name: "Stream #1", url: id => `https://vidlink.pro/movie/${id}?primaryColor=ff4d5a&autoplay=false` },
+  { name: "Stream #2", url: id => `https://vidsrc.sh/embed/movie/${id}` },
+  { name: "Stream #3", url: id => `https://vidsrc.cc/v2/embed/movie/${id}` },
+  { name: "Stream #4", url: id => `https://vidsrc.to/embed/movie/${id}` },
+  { name: "Stream #5", url: id => `https://2embed.cc/embed/${id}` },
+];
+
+let currentProvider = 0;
+let currentMovieId = null;
+
 /* ---------- helpers ---------- */
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -41,6 +54,7 @@ const $home        = document.getElementById("homeBtn");
 const $viewBrowse  = document.getElementById("viewBrowse");
 const $viewWatch   = document.getElementById("viewWatch");
 const $playerFrame = document.getElementById("playerFrame");
+const $sourceBar   = document.getElementById("sourceBar");
 const $recRail     = document.getElementById("recRail");
 const $topRail     = document.getElementById("topRail");
 const $back        = document.getElementById("backBtn");
@@ -50,6 +64,35 @@ function showView(name){
   $viewBrowse.hidden = name !== "browse";
   $viewWatch.hidden  = name !== "watch";
   window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ---------- player ---------- */
+function renderPlayer(id){
+  const p = PROVIDERS[currentProvider];
+  $playerFrame.innerHTML = `
+    <iframe src="${p.url(id)}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+  // update active button
+  document.querySelectorAll("#sourceBar button").forEach((b, i) => {
+    b.classList.toggle("active", i === currentProvider);
+  });
+}
+
+function buildSourceBar(){
+  $sourceBar.innerHTML = "";
+  PROVIDERS.forEach((p, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = p.name;
+    btn.addEventListener("click", () => {
+      currentProvider = i;
+      if (currentMovieId) renderPlayer(currentMovieId);
+    });
+    $sourceBar.appendChild(btn);
+  });
+}
+
+function switchSource(index){
+  currentProvider = index;
+  if (currentMovieId) renderPlayer(currentMovieId);
 }
 
 /* ---------- browse ---------- */
@@ -92,6 +135,8 @@ async function load(){
 
 /* ---------- watch dashboard ---------- */
 async function watchDashboard(m){
+  currentMovieId = m.id;
+  currentProvider = 0;
   showView("watch");
   $playerFrame.innerHTML = `<div class="player-placeholder">Loading player…</div>`;
   document.getElementById("wTitle").textContent = m.title;
@@ -100,9 +145,9 @@ async function watchDashboard(m){
   document.getElementById("wOverview").textContent = m.overview || "";
   document.getElementById("wGenres").innerHTML = "";
 
-  $playerFrame.innerHTML = `
-    <iframe src="https://vidlink.pro/movie/${m.id}?primaryColor=ff4d5a&autoplay=false"
-            allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+  // build source buttons then render player
+  buildSourceBar();
+  renderPlayer(m.id);
 
   try{
     const d = await api("/movie/" + m.id);
@@ -177,6 +222,8 @@ $home.addEventListener("click", () => {
 });
 $back.addEventListener("click", () => {
   $playerFrame.innerHTML = `<div class="player-placeholder">Press ▶ Watch to start</div>`;
+  $sourceBar.innerHTML = "";
+  currentMovieId = null;
   showView("browse");
 });
 
