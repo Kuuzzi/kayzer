@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kayzer — Watch</title>
+<link rel="stylesheet" href="stream.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo" onclick="window.location='index.html'">Kay<span>zer</span></div>
+    <form class="search" id="searchForm">
+      <input id="q" placeholder="Search movies…" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
+  </div>
+</header>
+
+<main>
+  <section class="watch-view">
+    <div class="watch-grid">
+      <div class="player-panel">
+        <button class="back" onclick="window.location='index.html'">‹ Back to Browse</button>
+        <div class="player-frame" id="playerFrame">
+          <div class="player-placeholder">Loading player…</div>
+        </div>
+        <div class="source-bar" id="sourceBar"></div>
+        <div class="player-meta">
+          <h1 id="wTitle">—</h1>
+          <div class="sub" id="wSub"></div>
+          <div class="overview" id="wOverview"></div>
+          <div class="genres" id="wGenres"></div>
+        </div>
+      </div>
+
+      <aside class="rail">
+        <h3>Recommended</h3>
+        <div class="rail-list" id="recRail"></div>
+      </aside>
+    </div>
+
+    <div class="top-strip">
+      <div class="strip-head">
+        <h3>Top Rated</h3>
+      </div>
+      <div class="strip-row" id="topRail"></div>
+    </div>
+  </section>
+</main>
+
+<script src="stream.js"></script>
+</body>
+</html>
