@@ -3,6 +3,8 @@ const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
+const THEME_KEY = "kayzer_theme";
+const FONT_KEY  = "kayzer_font";
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -23,7 +25,11 @@ async function api(path, params={}){
   return r.json();
 }
 
-/* providers: support both movie and TV */
+/* theme + font */
+document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "dark");
+document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
+
+/* providers */
 const PROVIDERS = [
   { name: "Stream #1",
     movie: id => `https://vidlink.pro/movie/${id}?primaryColor=ff4d5a&autoplay=false`,
@@ -42,9 +48,9 @@ const PROVIDERS = [
     tv: (id,s,e) => `https://2embed.cc/embedtv/${id}&s=${s}&e=${e}` },
 ];
 
-const params   = new URLSearchParams(window.location.search);
-const mediaId  = params.get('id');
-const mediaType= params.get('type') || 'movie';
+const params    = new URLSearchParams(window.location.search);
+const mediaId   = params.get('id');
+const mediaType = params.get('type') || 'movie';
 
 const $playerFrame = document.getElementById("playerFrame");
 const $sourceBar   = document.getElementById("sourceBar");
@@ -54,7 +60,6 @@ const $topRail     = document.getElementById("topRail");
 const $form        = document.getElementById("searchForm");
 const $q           = document.getElementById("q");
 const $backToTop   = document.getElementById("backToTop");
-const $playerPanel = document.getElementById("playerPanel");
 const $tvBar       = document.getElementById("tvBar");
 const $seasonSel   = document.getElementById("seasonSel");
 const $episodeIn   = document.getElementById("episodeInput");
@@ -63,14 +68,14 @@ const $miniPlayer  = document.getElementById("miniPlayer");
 const $miniContent = document.getElementById("miniContent");
 const $miniClose   = document.getElementById("miniClose");
 const $actions     = document.getElementById("actions");
+const $themeBtn    = document.getElementById("themeBtn");
+const $fontBtn     = document.getElementById("fontBtn");
 
 let currentProvider = 0;
 let currentSeason = 1, currentEpisode = 1;
-let currentMovie = null;
 let miniActive = false;
-let playerHidden = false;
 
-/* ---------- localstorage ---------- */
+/* localstorage */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
 function saveWL(l){ localStorage.setItem(WL_KEY, JSON.stringify(l)) }
 function toggleWL(m){
@@ -87,13 +92,11 @@ function addCW(m){
   localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10)));
 }
 
-/* ---------- player ---------- */
+/* player */
 function renderPlayer(){
   if(!mediaId) return;
   const p = PROVIDERS[currentProvider];
-  let url;
-  if(mediaType === 'tv') url = p.tv(mediaId, currentSeason, currentEpisode);
-  else url = p.movie(mediaId);
+  let url = mediaType === 'tv' ? p.tv(mediaId, currentSeason, currentEpisode) : p.movie(mediaId);
   $playerFrame.innerHTML = `
     <iframe id="playerIframe" src="${url}" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
   document.querySelectorAll("#sourceBar button").forEach((b,i) => {
@@ -111,7 +114,6 @@ function buildSourceBar(){
   });
 }
 
-/* ---------- TV bar ---------- */
 async function buildTVBar(){
   if(mediaType !== 'tv'){ $tvBar.hidden = true; return; }
   $tvBar.hidden = false;
@@ -135,12 +137,10 @@ async function buildTVBar(){
   }catch(e){ console.error(e); }
 }
 
-/* ---------- details ---------- */
 async function loadDetails(){
   try{
     const d = await api(`/${mediaType}/${mediaId}`);
     const m = normalize(d);
-    currentMovie = m;
     document.getElementById("wTitle").textContent = m.title;
     const runtime = mediaType==='movie' && d.runtime ? ` · ${d.runtime} min` : '';
     document.getElementById("wSub").textContent =
@@ -152,16 +152,28 @@ async function loadDetails(){
     $actions.innerHTML = `
       <button class="action-btn ${saved?'active':''}" id="wlBtn">
         ${saved?'✓ In Watchlist':'+ Add to Watchlist'}
-      </button>`;
+      </button>
+      <button class="action-btn" id="shareBtn">↗ Share</button>`;
     document.getElementById("wlBtn").addEventListener("click", e => {
       const added = toggleWL(m);
       e.target.classList.toggle("active", added);
       e.target.textContent = added ? '✓ In Watchlist' : '+ Add to Watchlist';
     });
+    document.getElementById("shareBtn").addEventListener("click", async () => {
+      const url = window.location.href;
+      try{
+        await navigator.clipboard.writeText(url);
+        const btn = document.getElementById("shareBtn");
+        btn.textContent = "✓ Copied!";
+        setTimeout(() => btn.textContent = "↗ Share", 1500);
+      }catch{
+        prompt("Copy this link:", url);
+      }
+    });
   }catch(e){ console.error(e); }
 }
 
-/* ---------- rails ---------- */
+/* rails */
 function skeletonRail(n=8){
   $topRail.innerHTML = "";
   $topRail.classList.add("skeleton-row");
@@ -236,17 +248,9 @@ function renderTopRail(items){
   });
 }
 
-/* ---------- sticky + mini player ---------- */
+/* mini-player */
 window.addEventListener("scroll", () => {
   $backToTop.classList.toggle("visible", window.scrollY > 400);
-
-  // sticky player on mobile
-  if(window.innerWidth <= 860){
-    const rect = $playerPanel.getBoundingClientRect();
-    $playerPanel.classList.toggle("sticky", window.scrollY > 200 && rect.bottom < 200);
-  }
-
-  // mini player: if scrolled past player and scroll > 600
   if(!mediaId) return;
   const shouldMini = window.scrollY > 800 && !miniActive;
   if(shouldMini){
@@ -256,23 +260,33 @@ window.addEventListener("scroll", () => {
     if(iframe) $miniContent.innerHTML = `<iframe src="${iframe.src}" allowfullscreen allow="autoplay"></iframe>`;
   }
 });
-
 $miniClose.addEventListener("click", () => {
   miniActive = false;
   $miniPlayer.hidden = true;
   $miniContent.innerHTML = "";
 });
 
-/* ---------- header search ---------- */
+/* header buttons */
 $form.addEventListener("submit", e => {
   e.preventDefault();
   window.location.href = `index.html?q=${encodeURIComponent($q.value.trim())}`;
 });
-
-/* ---------- back-to-top ---------- */
 $backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
+$themeBtn.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem(THEME_KEY, next);
+  $themeBtn.textContent = next === "light" ? "☾" : "☀";
+});
+$fontBtn.addEventListener("click", () => {
+  let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
+  f = f >= 1.25 ? 0.9 : f + 0.1;
+  localStorage.setItem(FONT_KEY, f);
+  document.documentElement.style.setProperty("--font-scale", f);
+});
 
-/* ---------- init ---------- */
+/* init */
 async function init(){
   if(!mediaId){
     $playerFrame.innerHTML = `<div class="player-placeholder">No movie selected.</div>`;
@@ -280,10 +294,10 @@ async function init(){
   }
   buildSourceBar();
   renderPlayer();
-  addCW({id:Number(mediaId),title:"Loading...",year:"",poster:null,type:mediaType});
   await buildTVBar();
   await loadDetails();
   await loadRails();
 }
-
 init();
+
+$themeBtn.textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☾" : "☀";
