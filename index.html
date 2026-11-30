@@ -3,7 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kayzer — Movies</title>
+<title>Kayzer — Movies & TV</title>
+<meta name="description" content="Kayzer — browse trending movies and TV shows, stream instantly.">
+<meta property="og:title" content="Kayzer — Movies & TV">
+<meta property="og:description" content="Browse trending movies and TV shows, stream instantly.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kayzer">
+<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://image.tmdb.org">
 <link rel="stylesheet" href="index.css">
 </head>
 <body>
@@ -18,39 +25,39 @@
 </header>
 
 <main>
-  <!-- Browse Rails -->
   <section id="viewBrowseRails">
     <div class="row-section">
       <h2>Trending Movies</h2>
-      <div class="strip-row" id="trendingMovies"></div>
+      <div class="strip-row skeleton-row" id="trendingMovies"></div>
     </div>
 
     <div class="row-section">
       <h2>Trending TV</h2>
-      <div class="strip-row" id="trendingTV"></div>
+      <div class="strip-row skeleton-row" id="trendingTV"></div>
     </div>
 
     <div class="row-section">
       <h2>Now Playing</h2>
-      <div class="strip-row" id="nowPlaying"></div>
+      <div class="strip-row skeleton-row" id="nowPlaying"></div>
     </div>
 
     <div class="row-section">
       <h2>Top Rated</h2>
-      <div class="strip-row" id="topRated"></div>
+      <div class="strip-row skeleton-row" id="topRated"></div>
     </div>
   </section>
 
-  <!-- Search / Category Grid -->
   <section id="viewBrowse" hidden>
     <div class="status" id="status"></div>
-    <div class="grid" id="grid"></div>
+    <div class="grid skeleton-grid" id="grid"></div>
     <div class="pager">
       <button id="prev">‹ Prev</button>
       <button id="next">Next ›</button>
     </div>
   </section>
 </main>
+
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
 
 <script src="index.js"></script>
 </body>
