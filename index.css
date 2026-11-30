@@ -178,24 +178,44 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
 .tg-bubble:hover{transform:translateY(-3px) scale(1.05)}
 
 /* footer */
-.site-footer{border-top:1px solid var(--line);margin-top:40px;
-  background:var(--panel);transition:background .25s;padding:24px 18px 0}
-.footer-inner{max-width:1200px;margin:0 auto;
-  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;
-  padding-bottom:20px}
-.footer-brand{font-weight:800;font-size:18px;color:var(--acc);letter-spacing:.5px}
-.footer-brand span{color:var(--txt)}
-.footer-links{display:flex;gap:18px;flex-wrap:wrap}
-.footer-links a{color:var(--dim);text-decoration:none;font-size:13px;
-  font-weight:500;transition:color .15s;display:inline-flex;align-items:center}
-.footer-links a:hover{color:var(--acc)}
-.footer-disclaimer{max-width:1200px;margin:0 auto;
-  border-top:1px solid var(--line);padding:18px 0;
-  font-size:11px;line-height:1.6;color:var(--dim);text-align:justify}
-.footer-disclaimer strong{color:var(--txt)}
-.footer-copy{max-width:1200px;margin:0 auto;
-  border-top:1px solid var(--line);padding:14px 0 20px;
-  font-size:11px;color:var(--dim);text-align:center}
+/* ... keep the :root, body, header, main, and all previous classes exactly as they were ... */
+
+/* NEW FOOTER STYLE */
+.site-footer{
+  background:#0a0c0f; border-top:1px solid var(--line);
+  padding: 40px 20px 20px; margin-top: 60px;
+}
+.footer-brand-block{
+  max-width: 700px; margin: 0 auto; text-align: center;
+}
+.footer-logo{
+  font-weight:800; font-size:32px; color:var(--acc); letter-spacing:1px;
+  margin-bottom: 16px;
+}
+.footer-logo span{ color:#fff; }
+.footer-tagline{
+  font-size:14px; color:var(--dim); line-height:1.6; margin-bottom:16px;
+}
+.footer-disclaimer{
+  font-size:12px; color:var(--dim); line-height:1.6; margin-bottom:24px;
+}
+.footer-disclaimer strong{ color:var(--txt); }
+.footer-socials{
+  display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:30px;
+}
+.social-btn{
+  display:inline-flex; align-items:center; gap:8px;
+  background:var(--panel); border:1px solid var(--line);
+  color:var(--txt); padding:10px 20px; border-radius:8px;
+  text-decoration:none; font-weight:600; font-size:14px;
+  transition:all .2s;
+}
+.social-btn.tg{ background:#229ED9; border-color:#229ED9; color:#fff; }
+.social-btn.tg:hover{ filter:brightness(1.1); transform:translateY(-2px); }
+.footer-bottom{
+  text-align:center; border-top:1px solid var(--line);
+  padding-top:20px; font-size:12px; color:var(--dim);
+}
 
 /* welcome modal */
 .welcome-modal{position:fixed;inset:0;background:rgba(0,0,0,.7);
@@ -235,4 +255,4 @@ main{max-width:1200px;margin:0 auto;padding:18px 16px 60px}
   .tg-bubble{bottom:16px;right:64px;width:42px;height:42px}
   .footer-inner{flex-direction:column;text-align:center;padding:20px 16px}
   .welcome-sheet{padding:24px 20px}
-               }
+            }
