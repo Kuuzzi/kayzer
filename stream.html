@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kayzer — Watch</title>
+<meta name="description" content="Watch movies and TV shows on Kayzer.">
+<meta property="og:title" content="Kayzer — Watch">
+<meta property="og:description" content="Stream movies and TV shows instantly.">
+<meta property="og:type" content="video.movie">
+<meta property="og:site_name" content="Kayzer">
+<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="preconnect" href="https://vidlink.pro">
+<link rel="preconnect" href="https://vidsrc.sh">
 <link rel="stylesheet" href="stream.css">
 </head>
 <body>
@@ -34,7 +43,7 @@
         </div>
       </div>
 
-      <aside class="rail">
+      <aside class="rail skeleton-rail" id="recRailWrap">
         <h3>Recommended</h3>
         <div class="rail-list" id="recRail"></div>
       </aside>
@@ -44,10 +53,12 @@
       <div class="strip-head">
         <h3>Top Rated</h3>
       </div>
-      <div class="strip-row" id="topRail"></div>
+      <div class="strip-row skeleton-row" id="topRail"></div>
     </div>
   </section>
 </main>
+
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
 
 <script src="stream.js"></script>
 </body>
