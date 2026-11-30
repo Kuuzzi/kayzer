@@ -35,7 +35,6 @@
 </header>
 
 <main>
-  <!-- 26: Featured banner -->
   <section id="featuredBanner" class="featured" hidden></section>
 
   <section id="viewBrowseRails">
@@ -120,26 +119,28 @@
   </section>
 </main>
 
+<!-- New Footer structure -->
 <footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-brand">Kay<span>zer</span></div>
-    <div class="footer-links">
-      <a href="index.html">Browse</a>
-      <a href="downloads.html">Downloads</a>
-      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-        Telegram
+  <div class="footer-brand-block">
+    <div class="footer-logo">Kay<span>zer</span></div>
+    <p class="footer-tagline">Kayzer - Full Movies and TV Series Online. Here you can watch movies online in high quality for free without annoying advertising, just come and enjoy your movies online.</p>
+    <p class="footer-disclaimer">
+      <strong>Disclaimer:</strong> Copyrights and trademarks for the movies and tv series, and other promotional materials are held by their respective owners and their use is allowed under the fair use clause of the Copyright Law. All Series Videos are hosted on sharing website, and provided by 3rd parties not affiliated with this site or its server.
+    </p>
+    <div class="footer-socials">
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="social-btn tg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Telegram Channel
       </a>
-      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-link">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="vertical-align:-3px;margin-right:4px"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-        Requests
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="social-btn tg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Request Group
       </a>
     </div>
   </div>
-  <div class="footer-disclaimer">
-    <strong>Disclaimer:</strong> Kayzer does not host, upload, or store any media files on its servers. All content is provided by third-party APIs and embedded players. We do not own the rights to any movie, TV show, or media displayed on this site. All trademarks, titles, and copyrights belong to their respective owners. If you are a copyright holder and believe your content is being shared improperly, contact us via our Telegram channel for prompt removal.
+  <div class="footer-bottom">
+    Copyright © Kayzer. All Rights Reserved.
   </div>
-  <div class="footer-copy">Kayzer © 2026 · Powered by TMDB</div>
 </footer>
 
 <div class="welcome-modal" id="welcomeModal" hidden>
@@ -157,7 +158,6 @@
   </div>
 </div>
 
-<!-- 16: floating telegram bubble -->
 <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-bubble" aria-label="Telegram">
   <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
 </a>
@@ -168,4 +168,4 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
-  </html>
+</html>
