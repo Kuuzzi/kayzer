@@ -9,6 +9,8 @@
 <meta property="og:description" content="Browse trending movies and TV shows, stream instantly.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kayzer">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff4d5a">
 <link rel="preconnect" href="https://api.themoviedb.org">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="stylesheet" href="index.css">
@@ -17,15 +19,22 @@
 <header>
   <div class="bar">
     <div class="logo" id="homeBtn">Kay<span>zer</span></div>
-    <form class="search" id="searchForm">
+    <form class="search" id="searchForm" style="position:relative">
       <input id="q" placeholder="Search movies…" autocomplete="off">
+      <div class="autocomplete" id="autocomplete"></div>
       <button type="submit">Search</button>
     </form>
+    <button class="nav-btn" id="myListBtn">My List</button>
   </div>
 </header>
 
 <main>
   <section id="viewBrowseRails">
+    <div class="row-section" id="continueSection" hidden>
+      <h2>Continue Watching</h2>
+      <div class="strip-row" id="continueRail"></div>
+    </div>
+
     <div class="row-section">
       <h2>Trending Movies</h2>
       <div class="strip-row skeleton-row" id="trendingMovies"></div>
@@ -55,10 +64,18 @@
       <button id="next">Next ›</button>
     </div>
   </section>
+
+  <section id="viewMyList" hidden>
+    <h2 style="margin-bottom:20px">My Watchlist</h2>
+    <div class="grid" id="myListGrid"></div>
+    <div class="status" id="myListStatus" style="margin-top:20px"></div>
+  </section>
 </main>
 
 <button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
-
 <script src="index.js"></script>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </body>
 </html>
