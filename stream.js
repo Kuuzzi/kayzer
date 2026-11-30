@@ -72,6 +72,13 @@ const $dlModal     = document.getElementById("dlModal");
 const $dlClose     = document.getElementById("dlClose");
 const $dlTitle     = document.getElementById("dlModalTitle");
 const $dlLink      = document.getElementById("dlModalLink");
+const $trailerModal = document.getElementById("trailerModal");
+const $trailerClose = document.getElementById("trailerClose");
+const $trailerWrap  = document.getElementById("trailerFrameWrap");
+const $castRow      = document.getElementById("castRow");
+const $castStrip    = document.getElementById("castStrip");
+const $providersRow = document.getElementById("providersRow");
+const $providersStrip = document.getElementById("providersStrip");
 
 let currentProvider = 0;
 let currentSeason = 1, currentEpisode = 1;
@@ -89,7 +96,7 @@ function isWL(id){ return loadWL().some(x=>x.id===id) }
 function addCW(m){
   let list = JSON.parse(localStorage.getItem(CW_KEY)) || [];
   list = list.filter(x=>x.id!==m.id);
-  list.unshift({id:m.id,title:m.title,year:m.year,poster:m.poster,type:m.type,ts:Date.now()});
+  list.unshift({id:m.id,title:m.title,year:m.year,poster:m.poster,type:m.type,ts:Date.now(),progress:0});
   localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10)));
 }
 
@@ -148,6 +155,58 @@ function findDownload(m){
   }) || null;
 }
 
+/* 5: cast + 10: trailer */
+async function loadExtras(){
+  try{
+    const [credits, videos, providers] = await Promise.all([
+      api(`/${mediaType}/${mediaId}/credits`).catch(()=>null),
+      api(`/${mediaType}/${mediaId}/videos`).catch(()=>null),
+      api(`/${mediaType}/${mediaId}/watch/providers`).catch(()=>null),
+    ]);
+    if(credits && credits.cast && credits.cast.length){
+      $castStrip.innerHTML = credits.cast.slice(0,10).map(c => `
+        <div class="cast-card">
+          ${c.profile_path ? `<img src="${IMG_BASE}${c.profile_path}" alt="">`
+            : `<img alt="">`}
+          <div class="name">${esc(c.name)}</div>
+          <div class="role">${esc(c.character || "")}</div>
+        </div>`).join("");
+      $castRow.hidden = false;
+    }
+    if(videos && videos.results){
+      const tr = videos.results.find(v => v.site === "YouTube" && v.type === "Trailer");
+      if(tr){
+        // store trailer key for the button
+        window._trailerKey = tr.key;
+      }
+    }
+    if(providers && providers.results && providers.results.US){
+      const p = providers.results.US;
+      const all = [...(p.flatrate||[]), ...(p.free||[]), ...(p.rent||[])].slice(0,8);
+      if(all.length){
+        $providersStrip.innerHTML = all.map(x => `
+          <div class="provider-card">
+            ${x.logo_path ? `<img src="https://image.tmdb.org/t/p/w92${x.logo_path}" alt="">` : ''}
+            ${esc(x.provider_name)}
+          </div>`).join("");
+        $providersRow.hidden = false;
+      }
+    }
+  }catch(e){ console.error(e); }
+}
+
+function openTrailer(){
+  if(!window._trailerKey) return;
+  $trailerWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${window._trailerKey}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+  $trailerModal.hidden = false;
+}
+$trailerClose.addEventListener("click", () => {
+  $trailerModal.hidden = true; $trailerWrap.innerHTML = "";
+});
+$trailerModal.addEventListener("click", e => {
+  if(e.target === $trailerModal){ $trailerModal.hidden = true; $trailerWrap.innerHTML = ""; }
+});
+
 async function loadDetails(){
   try{
     const d = await api(`/${mediaType}/${mediaId}`);
@@ -160,6 +219,10 @@ async function loadDetails(){
     document.getElementById("wGenres").innerHTML =
       (d.genres || []).map(g => `<span class="tag">${esc(g.name)}</span>`).join("");
 
+    // 5: tagline + director
+    const taglineEl = document.getElementById("wTagline");
+    if(d.tagline) taglineEl.textContent = `"${d.tagline}"`;
+
     const saved = isWL(m.id);
     const dl = findDownload(m);
 
@@ -168,6 +231,7 @@ async function loadDetails(){
         ${saved?'✓ In Watchlist':'+ Add to Watchlist'}
       </button>
       <button class="action-btn" id="shareBtn">↗ Share</button>
+      <button class="action-btn" id="trailerBtn">▶ Trailer</button>
       ${dl
         ? `<button class="action-btn" id="dlBtn">⬇ Download</button>`
         : `<button class="action-btn" id="dlBtn" disabled title="No download link added yet">⬇ Download (Not Available)</button>`
@@ -187,6 +251,7 @@ async function loadDetails(){
         setTimeout(() => btn.textContent = "↗ Share", 1500);
       }catch{ prompt("Copy this link:", url); }
     });
+    document.getElementById("trailerBtn").addEventListener("click", openTrailer);
     if(dl){
       document.getElementById("dlBtn").addEventListener("click", () => {
         $dlTitle.textContent = `${m.title}${m.year ? ' ('+m.year+')' : ''}`;
@@ -194,37 +259,32 @@ async function loadDetails(){
         $dlModal.hidden = false;
       });
     }
+    // load extras
+    loadExtras();
   }catch(e){ console.error(e); }
 }
 
 $dlClose.addEventListener("click", () => $dlModal.hidden = true);
 $dlModal.addEventListener("click", e => { if(e.target === $dlModal) $dlModal.hidden = true; });
-document.addEventListener("keydown", e => { if(e.key === "Escape") $dlModal.hidden = true; });
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape"){ $dlModal.hidden = true; $trailerModal.hidden = true; $trailerWrap.innerHTML = ""; }
+});
 
 function skeletonRail(n=8){
-  $topRail.innerHTML = "";
-  $topRail.classList.add("skeleton-row");
-  for(let i=0;i<n;i++){
-    const s = document.createElement("div");
-    s.className = "skeleton-card";
-    $topRail.appendChild(s);
-  }
+  $topRail.innerHTML = ""; $topRail.classList.add("skeleton-row");
+  for(let i=0;i<n;i++){ const s=document.createElement("div"); s.className="skeleton-card"; $topRail.appendChild(s); }
 }
 function skeletonRec(n=6){
-  $recRail.innerHTML = "";
-  $recWrap.classList.add("skeleton-rail");
+  $recRail.innerHTML = ""; $recWrap.classList.add("skeleton-rail");
   for(let i=0;i<n;i++){
-    const s = document.createElement("div");
-    s.className = "rec-skel";
-    s.innerHTML = `<div class="thumb"></div>
-      <div class="lines"><div></div><div></div></div>`;
+    const s=document.createElement("div"); s.className="rec-skel";
+    s.innerHTML = `<div class="thumb"></div><div class="lines"><div></div><div></div></div>`;
     $recRail.appendChild(s);
   }
 }
 
 async function loadRails(){
-  skeletonRec(6);
-  skeletonRail(8);
+  skeletonRec(6); skeletonRail(8);
   try{
     const [recs, top] = await Promise.all([
       api(`/${mediaType}/${mediaId}/recommendations`).catch(()=>({results:[]})),
@@ -248,10 +308,7 @@ function renderRecRail(items){
         <div class="t">${esc(m.title)}</div>
         <div class="y">${m.year || "—"}</div>
       </div>`;
-    el.addEventListener("click", () => {
-      addCW(m);
-      window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
-    });
+    el.addEventListener("click", () => { addCW(m); window.location.href = `stream.html?id=${m.id}&type=${m.type}`; });
     $recRail.appendChild(el);
   });
 }
@@ -267,10 +324,7 @@ function renderTopRail(items){
       ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">` : ``}
       <div class="t">${esc(m.title)}</div>
       <div class="y">${m.year || "—"}</div>`;
-    el.addEventListener("click", () => {
-      addCW(m);
-      window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
-    });
+    el.addEventListener("click", () => { addCW(m); window.location.href = `stream.html?id=${m.id}&type=${m.type}`; });
     $topRail.appendChild(el);
   });
 }
@@ -280,16 +334,13 @@ window.addEventListener("scroll", () => {
   if(!mediaId) return;
   const shouldMini = window.scrollY > 800 && !miniActive;
   if(shouldMini){
-    miniActive = true;
-    $miniPlayer.hidden = false;
+    miniActive = true; $miniPlayer.hidden = false;
     const iframe = document.getElementById("playerIframe");
     if(iframe) $miniContent.innerHTML = `<iframe src="${iframe.src}" allowfullscreen allow="autoplay"></iframe>`;
   }
 });
 $miniClose.addEventListener("click", () => {
-  miniActive = false;
-  $miniPlayer.hidden = true;
-  $miniContent.innerHTML = "";
+  miniActive = false; $miniPlayer.hidden = true; $miniContent.innerHTML = "";
 });
 
 $form.addEventListener("submit", e => {
@@ -321,6 +372,7 @@ async function init(){
   await buildTVBar();
   await loadDetails();
   await loadRails();
+  addCW({id:Number(mediaId), title:"Loading...", year:"", poster:null, type:mediaType});
 }
 init();
 
