@@ -13,6 +13,7 @@ function normalize(raw){
     poster:   raw.poster_path ? IMG_BASE + raw.poster_path : null,
     rating:   raw.vote_average,
     overview: raw.overview || "No description.",
+    type:     raw.title ? 'movie' : 'tv' // infer type
   };
 }
 
@@ -25,15 +26,57 @@ async function api(path, params={}){
   return r.json();
 }
 
-let page = 1, query = "", totalPages = 1;
-const $grid   = document.getElementById("grid");
-const $status = document.getElementById("status");
-const $prev   = document.getElementById("prev");
-const $next   = document.getElementById("next");
-const $form   = document.getElementById("searchForm");
-const $q      = document.getElementById("q");
-const $home   = document.getElementById("homeBtn");
+const $viewBrowseRails = document.getElementById("viewBrowseRails");
+const $viewBrowse      = document.getElementById("viewBrowse");
+const $grid             = document.getElementById("grid");
+const $status           = document.getElementById("status");
+const $prev             = document.getElementById("prev");
+const $next             = document.getElementById("next");
+const $form             = document.getElementById("searchForm");
+const $q                = document.getElementById("q");
+const $home             = document.getElementById("homeBtn");
 
+let page = 1, query = "", totalPages = 1;
+
+/* ---------- Rails ---------- */
+function makeStripCard(m){
+  const el = document.createElement("div");
+  el.className = "strip-card";
+  el.innerHTML = `
+    ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">` : ``}
+    <div class="t">${esc(m.title)}</div>
+    <div class="y">${m.year || "—"}</div>`;
+  el.addEventListener("click", () => {
+    window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
+  });
+  return el;
+}
+
+function renderRail(id, items){
+  const $rail = document.getElementById(id);
+  $rail.innerHTML = "";
+  items.forEach(m => $rail.appendChild(makeStripCard(m)));
+}
+
+async function loadRails(){
+  try {
+    const [trendingM, trendingT, nowPlaying, topRated] = await Promise.all([
+      api("/trending/movie/day"),
+      api("/trending/tv/day"),
+      api("/movie/now_playing"),
+      api("/movie/top_rated")
+    ]);
+
+    renderRail("trendingMovies", (trendingM.results || []).slice(0, 20).map(normalize));
+    renderRail("trendingTV",     (trendingT.results || []).slice(0, 20).map(normalize));
+    renderRail("nowPlaying",     (nowPlaying.results || []).slice(0, 20).map(normalize));
+    renderRail("topRated",       (topRated.results || []).slice(0, 20).map(normalize));
+  } catch(e) {
+    console.error("Rails failed", e);
+  }
+}
+
+/* ---------- Grid / Search ---------- */
 function posterCard(m){
   const card = document.createElement("div");
   card.className = "card";
@@ -47,20 +90,22 @@ function posterCard(m){
       <div class="year">${m.year || "—"}</div>
     </div>`;
   card.addEventListener("click", () => {
-    window.location.href = `stream.html?id=${m.id}`;
+    window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
   });
   return card;
 }
 
-async function load(){
+async function loadGrid(){
   $status.textContent = "Loading…";
   $grid.innerHTML = "";
   try{
     const data = query
-      ? await api("/search/movie", {query, page})
+      ? await api("/search/multi", {query, page})
       : await api("/movie/popular", {page});
     totalPages = Math.min(data.total_pages || 1, 500);
-    const items = (data.results || []).map(normalize);
+    // Filter out people, keep movies and tv
+    const items = (data.results || []).filter(r => r.media_type !== 'person').map(normalize);
+    
     if(!items.length){ $status.textContent = "Nothing found."; return; }
     $status.textContent = "";
     const frag = document.createDocumentFragment();
@@ -73,23 +118,42 @@ async function load(){
   }
 }
 
+function showGridView() {
+  $viewBrowseRails.hidden = true;
+  $viewBrowse.hidden = false;
+}
+
+function showRailsView() {
+  $viewBrowseRails.hidden = false;
+  $viewBrowse.hidden = true;
+}
+
+/* ---------- Events ---------- */
 $form.addEventListener("submit", e => {
   e.preventDefault();
   query = $q.value.trim();
   page = 1;
-  load();
+  if (query) {
+    showGridView();
+    loadGrid();
+  } else {
+    showRailsView();
+  }
 });
-$prev.addEventListener("click", () => { if(page>1){ page--; load(); } });
-$next.addEventListener("click", () => { if(page<totalPages){ page++; load(); } });
+$prev.addEventListener("click", () => { if(page>1){ page--; loadGrid(); } });
+$next.addEventListener("click", () => { if(page<totalPages){ page++; loadGrid(); } });
 $home.addEventListener("click", () => {
   query = ""; page = 1; $q.value = "";
-  load();
+  showRailsView();
 });
 
 const urlParams = new URLSearchParams(window.location.search);
 if(urlParams.has('q')) {
   query = urlParams.get('q');
   $q.value = query;
+  showGridView();
+  loadGrid();
+} else {
+  showRailsView();
+  loadRails();
 }
-
-load();
