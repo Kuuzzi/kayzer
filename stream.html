@@ -9,6 +9,8 @@
 <meta property="og:description" content="Stream movies and TV shows instantly.">
 <meta property="og:type" content="video.movie">
 <meta property="og:site_name" content="Kayzer">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff4d5a">
 <link rel="preconnect" href="https://api.themoviedb.org">
 <link rel="preconnect" href="https://image.tmdb.org">
 <link rel="preconnect" href="https://vidlink.pro">
@@ -29,17 +31,23 @@
 <main>
   <section class="watch-view">
     <div class="watch-grid">
-      <div class="player-panel">
+      <div class="player-panel" id="playerPanel">
         <button class="back" onclick="window.location='index.html'">‹ Back to Browse</button>
         <div class="player-frame" id="playerFrame">
           <div class="player-placeholder">Loading player…</div>
         </div>
         <div class="source-bar" id="sourceBar"></div>
+        <div class="tv-bar" id="tvBar" hidden>
+          <label>Season <select id="seasonSel"></select></label>
+          <label>Episode <input type="number" id="episodeInput" min="1" value="1" style="width:60px"></label>
+          <button id="episodeGo">Go</button>
+        </div>
         <div class="player-meta">
           <h1 id="wTitle">—</h1>
           <div class="sub" id="wSub"></div>
           <div class="overview" id="wOverview"></div>
           <div class="genres" id="wGenres"></div>
+          <div class="actions" id="actions"></div>
         </div>
       </div>
 
@@ -50,16 +58,21 @@
     </div>
 
     <div class="top-strip">
-      <div class="strip-head">
-        <h3>Top Rated</h3>
-      </div>
+      <div class="strip-head"><h3>Top Rated</h3></div>
       <div class="strip-row skeleton-row" id="topRail"></div>
     </div>
   </section>
 </main>
 
-<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+<div class="mini-player" id="miniPlayer" hidden>
+  <div class="mini-content" id="miniContent"></div>
+  <button class="mini-close" id="miniClose">×</button>
+</div>
 
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
 <script src="stream.js"></script>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </body>
 </html>
