@@ -3,6 +3,8 @@ const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
+const THEME_KEY = "kayzer_theme";
+const FONT_KEY  = "kayzer_font";
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -23,24 +25,33 @@ async function api(path, params={}){
   return r.json();
 }
 
+/* ---------- theme + font ---------- */
+function initTheme(){
+  const t = localStorage.getItem(THEME_KEY) || "dark";
+  document.documentElement.setAttribute("data-theme", t);
+}
+initTheme();
+function initFont(){
+  const f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
+  document.documentElement.style.setProperty("--font-scale", f);
+}
+initFont();
+
 /* ---------- localStorage helpers ---------- */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
-function saveWL(list){ localStorage.setItem(WL_KEY, JSON.stringify(list)) }
+function saveWL(l){ localStorage.setItem(WL_KEY, JSON.stringify(l)) }
 function toggleWL(m){
   const list = loadWL();
   const idx = list.findIndex(x=>x.id===m.id);
   if(idx>=0) list.splice(idx,1); else list.push({id:m.id,title:m.title,year:m.year,poster:m.poster,type:m.type});
-  saveWL(list);
-  return idx<0;
+  saveWL(list); return idx<0;
 }
 function isWL(id){ return loadWL().some(x=>x.id===id) }
-
 function loadCW(){ try{return JSON.parse(localStorage.getItem(CW_KEY))||[]}catch{return[]} }
 function addCW(m){
   let list = loadCW().filter(x=>x.id!==m.id);
   list.unshift({id:m.id,title:m.title,year:m.year,poster:m.poster,type:m.type,ts:Date.now()});
-  if(list.length>10) list = list.slice(0,10);
-  localStorage.setItem(CW_KEY, JSON.stringify(list));
+  localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10)));
 }
 
 /* ---------- elements ---------- */
@@ -61,8 +72,84 @@ const $myListStatus     = document.getElementById("myListStatus");
 const $ac               = document.getElementById("autocomplete");
 const $continueSection  = document.getElementById("continueSection");
 const $continueRail     = document.getElementById("continueRail");
+const $genreChips       = document.getElementById("genreChips");
+const $yearFilter       = document.getElementById("yearFilter");
+const $filterSection    = document.getElementById("filterSection");
+const $filterTitle      = document.getElementById("filterTitle");
+const $filterGrid       = document.getElementById("filterGrid");
+const $filterPrev       = document.getElementById("filterPrev");
+const $filterNext       = document.getElementById("filterNext");
+const $themeBtn         = document.getElementById("themeBtn");
+const $fontBtn          = document.getElementById("fontBtn");
+const $downloadsBtn     = document.getElementById("downloadsBtn");
 
 let page = 1, query = "", totalPages = 1;
+
+/* ---------- genre + year filter data ---------- */
+const GENRES = [
+  { id: 28, name: "Action" }, { id: 35, name: "Comedy" },
+  { id: 27, name: "Horror" }, { id: 18, name: "Drama" },
+  { id: 878, name: "Sci-Fi" }, { id: 16, name: "Animation" },
+  { id: 10749, name: "Romance" }, { id: 53, name: "Thriller" },
+];
+let filterGenre = null, filterYear = "", filterPage = 1, filterTotal = 1;
+
+for(let y = new Date().getFullYear(); y >= 1970; y--){
+  const o = document.createElement("option");
+  o.value = y; o.textContent = y;
+  $yearFilter.appendChild(o);
+}
+
+GENRES.forEach(g => {
+  const b = document.createElement("button");
+  b.className = "chip";
+  b.textContent = g.name;
+  b.addEventListener("click", () => {
+    if(filterGenre === g.id){ filterGenre = null; b.classList.remove("active"); }
+    else {
+      document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+      b.classList.add("active");
+      filterGenre = g.id;
+    }
+    applyFilter();
+  });
+  $genreChips.appendChild(b);
+});
+$yearFilter.addEventListener("change", () => {
+  filterYear = $yearFilter.value;
+  applyFilter();
+});
+
+async function applyFilter(){
+  if(!filterGenre && !filterYear){
+    $filterSection.hidden = true;
+    return;
+  }
+  $filterSection.hidden = false;
+  filterPage = 1;
+  loadFiltered();
+}
+
+async function loadFiltered(){
+  $filterSection.hidden = false;
+  $filterTitle.textContent = "Results";
+  $filterGrid.innerHTML = "";
+  const params = { page: filterPage };
+  if(filterGenre) params.with_genres = filterGenre;
+  if(filterYear) params.primary_release_year = filterYear;
+  try{
+    const data = await api("/discover/movie", params);
+    filterTotal = Math.min(data.total_pages || 1, 500);
+    const items = (data.results || []).map(normalize);
+    if(!items.length){ $filterGrid.innerHTML = `<div class="status">No matches.</div>`; return; }
+    items.forEach(m => $filterGrid.appendChild(posterCard(m)));
+    $filterPrev.disabled = filterPage <= 1;
+    $filterNext.disabled = filterPage >= filterTotal;
+  }catch(e){ console.error(e); }
+}
+
+$filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; loadFiltered(); } });
+$filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filterPage++; loadFiltered(); } });
 
 /* ---------- skeletons ---------- */
 function showSkeletons(el, n=8){
@@ -80,7 +167,7 @@ function makeStripCard(m){
   el.className = "strip-card";
   el.innerHTML = `
     ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">`
-               : `<div style="width:150px;height:225px;background:#0a0c0f;border-radius:10px"></div>`}
+               : `<div style="width:140px;height:210px;background:var(--skeleton);border-radius:10px"></div>`}
     <div class="t">${esc(m.title)}</div>
     <div class="y">${m.year || "—"}</div>`;
   el.addEventListener("click", () => {
@@ -89,14 +176,12 @@ function makeStripCard(m){
   });
   return el;
 }
-
 function renderRail(id, items){
   const $rail = document.getElementById(id);
   $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
   items.forEach(m => $rail.appendChild(makeStripCard(m)));
 }
-
 function renderContinueRail(){
   const list = loadCW();
   if(!list.length){ $continueSection.hidden = true; return; }
@@ -254,6 +339,21 @@ $home.addEventListener("click", () => {
   showRailsView();
 });
 $myListBtn.addEventListener("click", showMyListView);
+$downloadsBtn.addEventListener("click", () => window.location.href = "downloads.html");
+
+$themeBtn.addEventListener("click", () => {
+  const cur = document.documentElement.getAttribute("data-theme");
+  const next = cur === "light" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", next);
+  localStorage.setItem(THEME_KEY, next);
+  $themeBtn.textContent = next === "light" ? "☾" : "☀";
+});
+$fontBtn.addEventListener("click", () => {
+  let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
+  f = f >= 1.25 ? 0.9 : f + 0.1;
+  localStorage.setItem(FONT_KEY, f);
+  document.documentElement.style.setProperty("--font-scale", f);
+});
 
 window.addEventListener("scroll", () => {
   $backToTop.classList.toggle("visible", window.scrollY > 400);
@@ -270,4 +370,5 @@ if(urlParams.has('q')){
 } else {
   showRailsView();
   loadRails();
-  }
+}
+$themeBtn.textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☾" : "☀";
