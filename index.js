@@ -5,7 +5,7 @@ const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
 const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
-const WELCOME_KEY = "kayzer_welcome_seen";
+const WELCOME_KEY = "kayzer_welcome_seen_v2"; // Changed v1 to v2 to force it to show again for you
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -355,21 +355,22 @@ window.addEventListener("scroll", () => {
 });
 $backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
-/* welcome popup */
-function initWelcome(){
-  if(localStorage.getItem(WELCOME_KEY)) return;
-  $welcomeModal.hidden = false;
-  const close = () => {
-    $welcomeModal.hidden = true;
-    localStorage.setItem(WELCOME_KEY, "1");
-  };
-  $welcomeClose.addEventListener("click", close);
-  $welcomeSkip.addEventListener("click", close);
-  $welcomeModal.addEventListener("click", e => {
-    if(e.target === $welcomeModal) close();
-  });
-}
-initWelcome();
+/* welcome popup — fixed to run after page load */
+window.addEventListener("load", () => {
+  const hasSeen = localStorage.getItem(WELCOME_KEY);
+  if(!hasSeen){
+    $welcomeModal.hidden = false;
+    const close = () => {
+      $welcomeModal.hidden = true;
+      localStorage.setItem(WELCOME_KEY, "1");
+    };
+    $welcomeClose.addEventListener("click", close);
+    $welcomeSkip.addEventListener("click", close);
+    $welcomeModal.addEventListener("click", e => {
+      if(e.target === $welcomeModal) close();
+    });
+  }
+});
 
 /* init */
 const urlParams = new URLSearchParams(window.location.search);
