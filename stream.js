@@ -5,7 +5,6 @@ const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
 const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
-const WELCOME_KEY = "kayzer_welcome_seen";
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -71,11 +70,6 @@ const $miniClose   = document.getElementById("miniClose");
 const $actions     = document.getElementById("actions");
 const $themeBtn    = document.getElementById("themeBtn");
 const $fontBtn     = document.getElementById("fontBtn");
-
-/* welcome popup elements */
-const $welcomeModal = document.getElementById("welcomeModal");
-const $welcomeClose = document.getElementById("welcomeClose");
-const $welcomeSkip  = document.getElementById("welcomeSkip");
 
 let currentProvider = 0;
 let currentSeason = 1, currentEpisode = 1;
@@ -143,7 +137,7 @@ async function buildTVBar(){
   }catch(e){ console.error(e); }
 }
 
-/* find download link for the current movie */
+/* find download link */
 function findDownload(m){
   if(typeof DOWNLOADS === "undefined" || !Array.isArray(DOWNLOADS)) return null;
   const norm = (str) => (str || "").trim().toLowerCase();
@@ -192,9 +186,7 @@ async function loadDetails(){
         const btn = document.getElementById("shareBtn");
         btn.textContent = "✓ Copied!";
         setTimeout(() => btn.textContent = "↗ Share", 1500);
-      }catch{
-        prompt("Copy this link:", url);
-      }
+      }catch{ prompt("Copy this link:", url); }
     });
   }catch(e){ console.error(e); }
 }
@@ -311,22 +303,6 @@ $fontBtn.addEventListener("click", () => {
   localStorage.setItem(FONT_KEY, f);
   document.documentElement.style.setProperty("--font-scale", f);
 });
-
-/* welcome popup */
-function initWelcome(){
-  if(localStorage.getItem(WELCOME_KEY)) return;
-  $welcomeModal.hidden = false;
-  const close = () => {
-    $welcomeModal.hidden = true;
-    localStorage.setItem(WELCOME_KEY, "1");
-  };
-  $welcomeClose.addEventListener("click", close);
-  $welcomeSkip.addEventListener("click", close);
-  $welcomeModal.addEventListener("click", e => {
-    if(e.target === $welcomeModal) close();
-  });
-}
-initWelcome();
 
 /* init */
 async function init(){
