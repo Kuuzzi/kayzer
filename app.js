@@ -1,6 +1,6 @@
 /* ---------- CONFIG ---------- */
 const API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI5NjEzMzRjZTQzZTBhZGNhYTcxNGZkZGVjODlmY2ZkOSIsIm5iZiI6MTc0NTQxODU5MC44LCJzdWIiOiI2ODA4Zjk1ZWM5NmUwZGNjMDVlZTRiNTEiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.cUguhrGBMKex-ZBCotXHKfHZeLLUmoGb3qk9DBHHLnc";
+const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 
 function normalize(raw){
