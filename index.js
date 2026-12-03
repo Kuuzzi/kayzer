@@ -1,6 +1,6 @@
 /* ---------- POPUP (top-of-file, failsafe) ---------- */
 (function initWelcome(){
-  const KEY = "kayzer_welcome_v3";
+  const KEY = "kayzer_welcome_v4"; // bumped key
   const show = () => {
     let modal = document.getElementById("welcomeModal");
     if(!modal){
@@ -20,13 +20,18 @@
       document.body.appendChild(modal);
     }
     modal.hidden = false;
-    const close = () => { modal.hidden = true; localStorage.setItem(KEY, "1"); };
+    const close = () => { 
+      modal.hidden = true; 
+      try { localStorage.setItem(KEY, "1"); } catch(e){}
+    };
     document.getElementById("welcomeClose").onclick = close;
     document.getElementById("welcomeSkip").onclick = close;
     modal.onclick = (e) => { if(e.target === modal) close(); };
   };
   window.addEventListener("load", () => {
-    if(!localStorage.getItem(KEY)) setTimeout(show, 400);
+    let seen = false;
+    try { seen = localStorage.getItem(KEY); } catch(e){}
+    if(!seen) setTimeout(show, 400);
   });
 })();
 
@@ -41,8 +46,7 @@ const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
 const TREND_KEY = "kayzer_trend_win";
 
-/* 26: featured — pick one movie by TMDB ID */
-const FEATURED_ID = 693134; // Dune: Part Two
+const FEATURED_ID = 693134;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -65,12 +69,14 @@ async function api(path, params={}){
 }
 
 /* theme + font */
-document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "dark");
-document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
+try {
+  document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "dark");
+  document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
+} catch(e) {}
 
 /* localstorage helpers */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
-function saveWL(l){ localStorage.setItem(WL_KEY, JSON.stringify(l)) }
+function saveWL(l){ try { localStorage.setItem(WL_KEY, JSON.stringify(l)); } catch(e){} }
 function toggleWL(m){
   const list = loadWL();
   const idx = list.findIndex(x=>x.id===m.id);
@@ -82,9 +88,8 @@ function loadCW(){ try{return JSON.parse(localStorage.getItem(CW_KEY))||[]}catch
 function addCW(m){
   let list = loadCW().filter(x=>x.id!==m.id);
   list.unshift({id:m.id,title:m.title,year:m.year,poster:m.poster,type:m.type,ts:Date.now(),progress:0});
-  localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10)));
+  try { localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10))); } catch(e){}
 }
-/* 21: prefetch TMDB details on hover */
 const prefetched = new Set();
 function prefetchDetails(m){
   if(prefetched.has(m.id)) return;
@@ -129,7 +134,6 @@ const $featuredBanner   = document.getElementById("featuredBanner");
 
 let page = 1, query = "", totalPages = 1;
 
-/* 26: Featured movie */
 async function loadFeatured(){
   try{
     const d = await api(`/movie/${FEATURED_ID}`);
@@ -145,10 +149,9 @@ async function loadFeatured(){
         </div>
       </div>`;
     $featuredBanner.hidden = false;
-  }catch(e){ /* silently skip if API fails */ }
+  }catch(e){ }
 }
 
-/* genres + year */
 const GENRES = [
   { id: 28, name: "Action" }, { id: 35, name: "Comedy" },
   { id: 27, name: "Horror" }, { id: 18, name: "Drama" },
@@ -199,15 +202,14 @@ async function loadFiltered(){
 $filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; loadFiltered(); } });
 $filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filterPage++; loadFiltered(); } });
 
-/* skeleton */
 function showSkeletons(el, n=8){
+  if(!el) return;
   el.innerHTML = "";
   for(let i=0;i<n;i++){
     const s = document.createElement("div"); s.className = "skeleton-card"; el.appendChild(s);
   }
 }
 
-/* 22: CW progress — mock based on age */
 function renderCWCard(m){
   const el = document.createElement("div");
   el.className = "strip-card";
@@ -239,46 +241,47 @@ function makeStripCard(m){
 }
 function renderRail(id, items){
   const $rail = document.getElementById(id);
+  if(!$rail) return;
   $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
   items.forEach(m => $rail.appendChild(makeStripCard(m)));
 }
 function renderContinueRail(){
   const list = loadCW();
-  if(!list.length){ $continueSection.hidden = true; return; }
-  $continueSection.hidden = false;
-  $continueRail.innerHTML = "";
-  list.forEach(m => $continueRail.appendChild(renderCWCard(m)));
+  if(!list.length){ if($continueSection) $continueSection.hidden = true; return; }
+  if($continueSection) $continueSection.hidden = false;
+  if($continueRail) $continueRail.innerHTML = "";
+  list.forEach(m => { if($continueRail) $continueRail.appendChild(renderCWCard(m)); });
 }
 
-/* 2: because you watched */
 async function loadBecause(){
   const cw = loadCW();
-  if(!cw.length){ $becauseSection.hidden = true; return; }
+  if(!cw.length){ if($becauseSection) $becauseSection.hidden = true; return; }
   const last = cw[0];
   try{
     const data = await api(`/${last.type}/${last.id}/recommendations`);
     const items = (data.results||[]).slice(0,15).map(normalize);
-    if(!items.length){ $becauseSection.hidden = true; return; }
-    $becauseTitle.textContent = `Because You Watched ${last.title}`;
-    $becauseRail.innerHTML = "";
-    items.forEach(m => $becauseRail.appendChild(makeStripCard(m)));
-    $becauseSection.hidden = false;
-  }catch(e){ $becauseSection.hidden = true; }
+    if(!items.length){ if($becauseSection) $becauseSection.hidden = true; return; }
+    if($becauseTitle) $becauseTitle.textContent = `Because You Watched ${last.title}`;
+    if($becauseRail) $becauseRail.innerHTML = "";
+    items.forEach(m => { if($becauseRail) $becauseRail.appendChild(makeStripCard(m)); });
+    if($becauseSection) $becauseSection.hidden = false;
+  }catch(e){ if($becauseSection) $becauseSection.hidden = true; }
 }
 
-/* 4: trending toggle */
 let trendWindow = localStorage.getItem(TREND_KEY) || "day";
-$trendToggle.querySelectorAll("button").forEach(b => {
-  b.classList.toggle("active", b.dataset.trend === trendWindow);
-  b.addEventListener("click", () => {
-    trendWindow = b.dataset.trend;
-    localStorage.setItem(TREND_KEY, trendWindow);
-    $trendToggle.querySelectorAll("button").forEach(x =>
-      x.classList.toggle("active", x.dataset.trend === trendWindow));
-    loadTrending();
+if($trendToggle) {
+  $trendToggle.querySelectorAll("button").forEach(b => {
+    b.classList.toggle("active", b.dataset.trend === trendWindow);
+    b.addEventListener("click", () => {
+      trendWindow = b.dataset.trend;
+      try { localStorage.setItem(TREND_KEY, trendWindow); } catch(e){}
+      $trendToggle.querySelectorAll("button").forEach(x =>
+        x.classList.toggle("active", x.dataset.trend === trendWindow));
+      loadTrending();
+    });
   });
-});
+}
 
 async function loadTrending(){
   showSkeletons(document.getElementById("trendingMovies"));
@@ -307,13 +310,15 @@ async function loadRails(){
     if(up.results && up.results.length > 0) {
       renderRail("upcoming", up.results.slice(0,20).map(normalize));
     } else {
-      document.getElementById("upcoming").innerHTML = '<div class="status">No upcoming movies found.</div>';
+      const el = document.getElementById("upcoming");
+      if(el) el.innerHTML = '<div class="status">No upcoming movies found.</div>';
     }
 
     if(ani.results && ani.results.length > 0) {
       renderRail("animeRail", ani.results.slice(0,20).map(normalize));
     } else {
-      document.getElementById("animeRail").innerHTML = '<div class="status">No anime found.</div>';
+      const el = document.getElementById("animeRail");
+      if(el) el.innerHTML = '<div class="status">No anime found.</div>';
     }
 
     if(tT.results) renderRail("trendingTV", tT.results.slice(0,20).map(normalize));
@@ -325,7 +330,6 @@ async function loadRails(){
   }
 }
 
-/* grid */
 function posterCard(m){
   const card = document.createElement("div");
   card.className = "card";
@@ -377,7 +381,6 @@ async function loadGrid(){
   }
 }
 
-/* views */
 function showRailsView(){
   $viewBrowseRails.hidden = false;
   $viewBrowse.hidden = true;
@@ -396,7 +399,6 @@ function showMyListView(){
   list.forEach(m => $myListGrid.appendChild(posterCard(m)));
 }
 
-/* autocomplete */
 let acTimer;
 $q.addEventListener("input", () => {
   clearTimeout(acTimer);
@@ -430,7 +432,6 @@ document.addEventListener("click", e => {
   if(!e.target.closest(".search")) $ac.classList.remove("open");
 });
 
-/* events */
 $form.addEventListener("submit", e => {
   e.preventDefault(); query = $q.value.trim(); page = 1;
   $ac.classList.remove("open");
@@ -442,7 +443,6 @@ $home.addEventListener("click", () => { query = ""; page = 1; $q.value = ""; sho
 $myListBtn.addEventListener("click", showMyListView);
 $downloadsBtn.addEventListener("click", () => window.location.href = "downloads.html");
 
-/* 6: random */
 $randomBtn.addEventListener("click", async () => {
   try{
     const data = await api("/trending/movie/day");
@@ -459,13 +459,13 @@ $themeBtn.addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme");
   const next = cur === "light" ? "dark" : "light";
   document.documentElement.setAttribute("data-theme", next);
-  localStorage.setItem(THEME_KEY, next);
+  try { localStorage.setItem(THEME_KEY, next); } catch(e){}
   $themeBtn.textContent = next === "light" ? "☾" : "☀";
 });
 $fontBtn.addEventListener("click", () => {
   let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
   f = f >= 1.25 ? 0.9 : f + 0.1;
-  localStorage.setItem(FONT_KEY, f);
+  try { localStorage.setItem(FONT_KEY, f); } catch(e){}
   document.documentElement.style.setProperty("--font-scale", f);
 });
 
@@ -474,17 +474,12 @@ window.addEventListener("scroll", () => {
 });
 $backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
-/* 24: PWA install prompt */
-let deferredPrompt;
-window.addEventListener("beforeinstallprompt", e => {
-  e.preventDefault(); deferredPrompt = e;
-  if(localStorage.getItem("kayzer_install_seen")) return;
-  const visits = parseInt(localStorage.getItem("kayzer_visits") || "0") + 1;
-  localStorage.setItem("kayzer_visits", visits);
-  if(visits < 2) return;
-  setTimeout(() => {
-    if(!deferredPrompt) return;
-    const banner = document.createElement("div");
-    banner.className = "welcome-modal";
-    banner.innerHTML = `
-      <div class="welcome-sheet
+loadFeatured();
+const urlParams = new URLSearchParams(window.location.search);
+if(urlParams.has('q')){
+  query = urlParams.get('q'); $q.value = query;
+  showGridView(); loadGrid();
+} else {
+  showRailsView(); loadRails();
+}
+$themeBtn.textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☾" : "☀";
