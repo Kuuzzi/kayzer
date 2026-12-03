@@ -37,10 +37,17 @@
     <div class="watch-grid">
       <div class="player-panel" id="playerPanel">
         <button class="back" onclick="window.location='index.html'">‹ Back to Browse</button>
+        
+        <!-- New warning banner -->
+        <div class="server-warning">
+          ⚠️ If the video gets stuck loading, the server might be down. Click another Stream # button below to switch sources.
+        </div>
+
         <div class="player-frame" id="playerFrame">
           <div class="player-placeholder">Loading player…</div>
         </div>
         <div class="source-bar" id="sourceBar"></div>
+        
         <div class="tv-bar" id="tvBar" hidden>
           <label>Season <select id="seasonSel"></select></label>
           <label>Episode <input type="number" id="episodeInput" min="1" value="1" style="width:60px"></label>
@@ -54,7 +61,6 @@
           
           <div class="overview" id="wOverview" style="margin-top:16px; padding-bottom:16px; border-bottom:1px solid var(--line);"></div>
           
-          <!-- Movie Info Table -->
           <div class="info-table" id="infoTable">
             <div class="info-row"><span class="info-label">Genre:</span><span class="info-value" id="iGenre">—</span></div>
             <div class="info-row"><span class="info-label">Release:</span><span class="info-value" id="iRelease">—</span></div>
@@ -82,12 +88,10 @@
     </div>
 
     <div class="detail-extras">
-      <!-- Cast Row -->
       <div class="cast-row" id="castRow" hidden>
         <h3>Cast</h3>
         <div class="cast-strip" id="castStrip"></div>
       </div>
-      <!-- Providers Row -->
       <div class="providers-row" id="providersRow" hidden>
         <h3>Where to Watch</h3>
         <div class="providers-strip" id="providersStrip"></div>
@@ -101,7 +105,6 @@
   </section>
 </main>
 
-<!-- New Footer structure -->
 <footer class="site-footer">
   <div class="footer-brand-block">
     <div class="footer-logo">Kay<span>zer</span></div>
@@ -153,7 +156,6 @@
   </div>
 </div>
 
-<script src="downloads.js"></script>
 <script src="stream.js"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
