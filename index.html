@@ -24,6 +24,7 @@
       <button class="nav-btn" id="themeBtn" title="Toggle theme">☀</button>
       <button class="nav-btn font-btn" id="fontBtn" title="Font size">A</button>
       <button class="nav-btn" id="myListBtn">My List</button>
+      <!-- Changed to external link button -->
       <button class="nav-btn" id="downloadsBtn">Downloads</button>
     </div>
     <form class="search" id="searchForm">
@@ -148,10 +149,18 @@
     <div class="welcome-brand">Kay<span>zer</span></div>
     <h2>Welcome to Kayzer</h2>
     <p>Stream movies and TV shows free. Join our Telegram for updates, requests, and new drops.</p>
-    <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
-      Join Telegram
-    </a>
+    
+    <!-- Added download button here -->
+    <div class="welcome-actions">
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Join Telegram
+      </a>
+      <a href="https://your-download-site.com" target="_blank" rel="noopener" class="welcome-dl">
+        ⬇ Download Movies Here
+      </a>
+    </div>
+
     <p class="welcome-credit">Powered by TMDB</p>
     <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
   </div>
