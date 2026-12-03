@@ -1,5 +1,4 @@
-// Bumped version to v3 to force Chrome to wipe the old cache
-const CACHE = "kayzer-v3"; 
+const CACHE = "kayzer-v4"; // Bumped to v4
 const ASSETS = [
   "/", "/index.html", "/index.css", "/index.js",
   "/stream.html", "/stream.css", "/stream.js",
@@ -20,11 +19,20 @@ self.addEventListener("activate", e => {
   );
 });
 
+// NETWORK-FIRST strategy: Always try to get the latest from Vercel.
+// If offline, fall back to the cache.
 self.addEventListener("fetch", e => {
   if (e.request.url.includes("api.themoviedb.org") ||
       e.request.url.includes("vidlink.pro") ||
       e.request.url.includes("vidsrc")) return;
+  
   e.respondWith(
-    caches.match(e.request).then(r => r || fetch(e.request))
+    fetch(e.request)
+      .then(res => {
+        const clone = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, clone));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
   );
 });
