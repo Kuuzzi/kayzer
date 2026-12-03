@@ -1,8 +1,7 @@
-const CACHE = "kayzer-v4"; // Bumped to v4
+const CACHE = "kayzer-v5";
 const ASSETS = [
   "/", "/index.html", "/index.css", "/index.js",
   "/stream.html", "/stream.css", "/stream.js",
-  "/downloads.html", "/downloads.css", "/downloads.js",
   "/manifest.json"
 ];
 
@@ -19,8 +18,8 @@ self.addEventListener("activate", e => {
   );
 });
 
-// NETWORK-FIRST strategy: Always try to get the latest from Vercel.
-// If offline, fall back to the cache.
+// NETWORK-FIRST: Always fetch the latest from Vercel.
+// Falls back to cache only if the network is offline.
 self.addEventListener("fetch", e => {
   if (e.request.url.includes("api.themoviedb.org") ||
       e.request.url.includes("vidlink.pro") ||
