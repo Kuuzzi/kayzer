@@ -1,6 +1,6 @@
 /* ---------- POPUP (top-of-file, failsafe) ---------- */
 (function initWelcome(){
-  const KEY = "kayzer_welcome_v4"; // bumped key
+  const KEY = "kayzer_welcome_v5"; // bumped key
   const show = () => {
     let modal = document.getElementById("welcomeModal");
     if(!modal){
@@ -13,7 +13,10 @@
           <div class="welcome-brand">Kay<span>zer</span></div>
           <h2>Welcome to Kayzer</h2>
           <p>Stream movies and TV shows free. Join our Telegram for updates.</p>
-          <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">Join Telegram</a>
+          <div class="welcome-actions">
+            <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">Join Telegram</a>
+            <a href="https://your-download-site.com" target="_blank" rel="noopener" class="welcome-dl">⬇ Download Movies Here</a>
+          </div>
           <p class="welcome-credit">Powered by TMDB</p>
           <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
         </div>`;
@@ -46,6 +49,9 @@ const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
 const TREND_KEY = "kayzer_trend_win";
 
+// CHANGE THIS LINK to your external download site
+const DOWNLOADS_URL = "https://your-download-site.com";
+
 const FEATURED_ID = 693134;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
@@ -68,13 +74,11 @@ async function api(path, params={}){
   return r.json();
 }
 
-/* theme + font */
 try {
   document.documentElement.setAttribute("data-theme", localStorage.getItem(THEME_KEY) || "dark");
   document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
 } catch(e) {}
 
-/* localstorage helpers */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
 function saveWL(l){ try { localStorage.setItem(WL_KEY, JSON.stringify(l)); } catch(e){} }
 function toggleWL(m){
@@ -97,7 +101,6 @@ function prefetchDetails(m){
   api(`/${m.type}/${m.id}`).catch(()=>{});
 }
 
-/* elements */
 const $viewBrowseRails = document.getElementById("viewBrowseRails");
 const $viewBrowse      = document.getElementById("viewBrowse");
 const $viewMyList      = document.getElementById("viewMyList");
@@ -441,7 +444,9 @@ $prev.addEventListener("click", () => { if(page>1){ page--; loadGrid(); } });
 $next.addEventListener("click", () => { if(page<totalPages){ page++; loadGrid(); } });
 $home.addEventListener("click", () => { query = ""; page = 1; $q.value = ""; showRailsView(); });
 $myListBtn.addEventListener("click", showMyListView);
-$downloadsBtn.addEventListener("click", () => window.location.href = "downloads.html");
+
+// Changed to external link
+$downloadsBtn.addEventListener("click", () => window.open(DOWNLOADS_URL, "_blank"));
 
 $randomBtn.addEventListener("click", async () => {
   try{
@@ -475,11 +480,4 @@ window.addEventListener("scroll", () => {
 $backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
 loadFeatured();
-const urlParams = new URLSearchParams(window.location.search);
-if(urlParams.has('q')){
-  query = urlParams.get('q'); $q.value = query;
-  showGridView(); loadGrid();
-} else {
-  showRailsView(); loadRails();
-}
-$themeBtn.textContent = document.documentElement.getAttribute("data-theme") === "light" ? "☾" : "☀";
+const urlParams = new URLSearchParams(window.location.se
