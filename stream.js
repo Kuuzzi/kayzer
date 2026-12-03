@@ -155,13 +155,10 @@ function findDownload(m){
   }) || null;
 }
 
-/* Populates Cast, Providers, Info Table, Trailer */
 async function loadExtras(){
   try{
-    // 1. Credits (Cast & Crew)
     const credits = await api(`/${mediaType}/${mediaId}/credits`).catch(()=>null);
     if(credits && credits.cast && credits.cast.length){
-      // Cast Strip
       $castStrip.innerHTML = credits.cast.slice(0,10).map(c => `
         <div class="cast-card">
           ${c.profile_path ? `<img src="${IMG_BASE}${c.profile_path}" alt="">`
@@ -170,26 +167,18 @@ async function loadExtras(){
           <div class="role">${esc(c.character || "")}</div>
         </div>`).join("");
       $castRow.hidden = false;
-
-      // Info Table - Stars
       const starsStr = credits.cast.slice(0,5).map(c => c.name).join(", ");
       document.getElementById("iStars").textContent = starsStr || "—";
     }
-
-    // Info Table - Director
     if(credits && credits.crew){
       const dir = credits.crew.find(c => c.job === "Director");
       if(dir) document.getElementById("iDirector").textContent = dir.name;
     }
-
-    // 2. Videos (Trailer)
     const videos = await api(`/${mediaType}/${mediaId}/videos`).catch(()=>null);
     if(videos && videos.results){
       const tr = videos.results.find(v => v.site === "YouTube" && v.type === "Trailer");
       if(tr) window._trailerKey = tr.key;
     }
-
-    // 3. Watch Providers
     const providers = await api(`/${mediaType}/${mediaId}/watch/providers`).catch(()=>null);
     if(providers && providers.results && providers.results.US){
       const p = providers.results.US;
@@ -223,27 +212,24 @@ async function loadDetails(){
     const d = await api(`/${mediaType}/${mediaId}`);
     const m = normalize(d);
     
-    // Basic Header
+    // FIX: Push the correct poster to Continue Watching now that we have it
+    addCW(m);
+
     document.getElementById("wTitle").textContent = m.title;
     const runtime = mediaType==='movie' && d.runtime ? ` · ${d.runtime} min` : '';
     document.getElementById("wSub").textContent =
       `${m.year || "—"}${m.rating ? " · ★ " + Number(m.rating).toFixed(1) : ""}${runtime}`;
     
-    // Tagline & Overview
     if(d.tagline) document.getElementById("wTagline").textContent = `"${d.tagline}"`;
     document.getElementById("wOverview").textContent = d.overview || m.overview;
 
-    // Info Table Population
     const genresStr = (d.genres || []).map(g => g.name).join(", ");
     document.getElementById("iGenre").textContent = genresStr || "—";
     document.getElementById("iRelease").textContent = (d.release_date || d.first_air_date) || "—";
     document.getElementById("iDuration").textContent = d.runtime ? `${d.runtime} min` : "—";
-    
-    // Country
     const countries = (d.production_countries || d.origin_country || []).map(c => c.name || c).join(", ");
     document.getElementById("iCountry").textContent = countries || "—";
 
-    // Buttons
     const saved = isWL(m.id);
     const dl = findDownload(m);
     $actions.innerHTML = `
@@ -257,7 +243,6 @@ async function loadDetails(){
         : `<button class="action-btn" id="dlBtn" disabled title="No download link added yet">⬇ Download (Not Available)</button>`
       }`;
     
-    // Button Listeners
     document.getElementById("wlBtn").addEventListener("click", e => {
       const added = toggleWL(m);
       e.target.classList.toggle("active", added);
@@ -280,10 +265,7 @@ async function loadDetails(){
         $dlModal.hidden = false;
       });
     }
-    
-    // Load Cast & Providers asynchronously
     loadExtras();
-    
   }catch(e){ console.error(e); }
 }
 
@@ -395,7 +377,6 @@ async function init(){
   await buildTVBar();
   await loadDetails();
   await loadRails();
-  addCW({id:Number(mediaId), title:"Loading...", year:"", poster:null, type:mediaType});
 }
 init();
 
