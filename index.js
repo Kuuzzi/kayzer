@@ -1,6 +1,6 @@
 /* ---------- POPUP (top-of-file, failsafe) ---------- */
 (function initWelcome(){
-  const KEY = "kayzer_welcome_v5"; // bumped key
+  const KEY = "kayzer_welcome_v5";
   const show = () => {
     let modal = document.getElementById("welcomeModal");
     if(!modal){
@@ -23,8 +23,8 @@
       document.body.appendChild(modal);
     }
     modal.hidden = false;
-    const close = () => { 
-      modal.hidden = true; 
+    const close = () => {
+      modal.hidden = true;
       try { localStorage.setItem(KEY, "1"); } catch(e){}
     };
     document.getElementById("welcomeClose").onclick = close;
@@ -40,7 +40,7 @@
 
 /* ---------- config ---------- */
 const API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
+const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9"; // <-- if 401, replace with a live v3 key
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const BACK_BASE = "https://image.tmdb.org/t/p/w1280";
 const WL_KEY   = "kayzer_watchlist";
@@ -49,9 +49,7 @@ const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
 const TREND_KEY = "kayzer_trend_win";
 
-// CHANGE THIS LINK to your external download site
 const DOWNLOADS_URL = "https://your-download-site.com";
-
 const FEATURED_ID = 693134;
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
@@ -70,7 +68,11 @@ async function api(path, params={}){
   const url = new URL(API_BASE + path);
   url.searchParams.set("api_key", API_KEY);
   for (const k in params) url.searchParams.set(k, params[k]);
-  const r = await fetch(url); if(!r.ok) throw new Error("API "+r.status);
+  const r = await fetch(url);
+  if(!r.ok){
+    const body = await r.json().catch(()=>({}));
+    throw new Error(body.status_message || ("API " + r.status));
+  }
   return r.json();
 }
 
@@ -152,7 +154,7 @@ async function loadFeatured(){
         </div>
       </div>`;
     $featuredBanner.hidden = false;
-  }catch(e){ }
+  }catch(e){ console.error("featured:", e); }
 }
 
 const GENRES = [
@@ -200,7 +202,10 @@ async function loadFiltered(){
     items.forEach(m => $filterGrid.appendChild(posterCard(m)));
     $filterPrev.disabled = filterPage <= 1;
     $filterNext.disabled = filterPage >= filterTotal;
-  }catch(e){ console.error(e); }
+  }catch(e){
+    console.error(e);
+    $filterGrid.innerHTML = `<div class="status">API error: ${esc(e.message)}</div>`;
+  }
 }
 $filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; loadFiltered(); } });
 $filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filterPage++; loadFiltered(); } });
@@ -242,13 +247,24 @@ function makeStripCard(m){
   });
   return el;
 }
-function renderRail(id, items){
+
+// FIX: empty-state + error message so a dead API reads as a message, not a hung skeleton
+function renderRail(id, items, err){
   const $rail = document.getElementById(id);
   if(!$rail) return;
   $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
+  if(err){
+    $rail.innerHTML = `<div class="status" style="font-size:13px">API error: ${esc(err.message || err)}</div>`;
+    return;
+  }
+  if(!items || !items.length){
+    $rail.innerHTML = `<div class="status" style="font-size:13px">Nothing to show.</div>`;
+    return;
+  }
   items.forEach(m => $rail.appendChild(makeStripCard(m)));
 }
+
 function renderContinueRail(){
   const list = loadCW();
   if(!list.length){ if($continueSection) $continueSection.hidden = true; return; }
@@ -291,7 +307,10 @@ async function loadTrending(){
   try{
     const tM = await api(`/trending/movie/${trendWindow}`);
     renderRail("trendingMovies", (tM.results||[]).slice(0,20).map(normalize));
-  }catch(e){ console.error(e); }
+  }catch(e){
+    console.error("trending:", e);
+    renderRail("trendingMovies", null, e);
+  }
 }
 
 async function loadRails(){
@@ -301,35 +320,25 @@ async function loadRails(){
 
   try{
     const [tT, up, ani, np, tr] = await Promise.all([
-      api("/trending/tv/day").catch(()=>({results:[]})),
-      api("/movie/upcoming", {page:1}).catch(()=>({results:[]})),
+      api("/trending/tv/day").catch(e=>({__err:e, results:[]})),
+      api("/movie/upcoming", {page:1}).catch(e=>({__err:e, results:[]})),
       api("/discover/tv", {with_genres:16, with_origin_country:"JP", sort_by:"popularity.desc", page:1})
         .catch(() => api("/discover/tv", {with_genres:16, sort_by:"popularity.desc", page:1}))
-        .catch(()=>({results:[]})),
-      api("/movie/now_playing", {page:1}).catch(()=>({results:[]})),
-      api("/movie/top_rated", {page:1}).catch(()=>({results:[]}))
+        .catch(e=>({__err:e, results:[]})),
+      api("/movie/now_playing", {page:1}).catch(e=>({__err:e, results:[]})),
+      api("/movie/top_rated", {page:1}).catch(e=>({__err:e, results:[]}))
     ]);
 
-    if(up.results && up.results.length > 0) {
-      renderRail("upcoming", up.results.slice(0,20).map(normalize));
-    } else {
-      const el = document.getElementById("upcoming");
-      if(el) el.innerHTML = '<div class="status">No upcoming movies found.</div>';
-    }
-
-    if(ani.results && ani.results.length > 0) {
-      renderRail("animeRail", ani.results.slice(0,20).map(normalize));
-    } else {
-      const el = document.getElementById("animeRail");
-      if(el) el.innerHTML = '<div class="status">No anime found.</div>';
-    }
-
-    if(tT.results) renderRail("trendingTV", tT.results.slice(0,20).map(normalize));
-    if(np.results) renderRail("nowPlaying", np.results.slice(0,20).map(normalize));
-    if(tr.results) renderRail("topRated", tr.results.slice(0,20).map(normalize));
+    renderRail("trendingTV", (tT.results||[]).slice(0,20).map(normalize), tT.__err);
+    renderRail("upcoming",   (up.results||[]).slice(0,20).map(normalize), up.__err);
+    renderRail("animeRail",  (ani.results||[]).slice(0,20).map(normalize), ani.__err);
+    renderRail("nowPlaying", (np.results||[]).slice(0,20).map(normalize), np.__err);
+    renderRail("topRated",   (tr.results||[]).slice(0,20).map(normalize), tr.__err);
 
   } catch(e){
     console.error("Rail loading error", e);
+    ["trendingTV","upcoming","animeRail","nowPlaying","topRated"].forEach(id =>
+      renderRail(id, null, e));
   }
 }
 
@@ -444,8 +453,6 @@ $prev.addEventListener("click", () => { if(page>1){ page--; loadGrid(); } });
 $next.addEventListener("click", () => { if(page<totalPages){ page++; loadGrid(); } });
 $home.addEventListener("click", () => { query = ""; page = 1; $q.value = ""; showRailsView(); });
 $myListBtn.addEventListener("click", showMyListView);
-
-// Changed to external link
 $downloadsBtn.addEventListener("click", () => window.open(DOWNLOADS_URL, "_blank"));
 
 $randomBtn.addEventListener("click", async () => {
@@ -470,14 +477,4 @@ $themeBtn.addEventListener("click", () => {
 $fontBtn.addEventListener("click", () => {
   let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
   f = f >= 1.25 ? 0.9 : f + 0.1;
-  try { localStorage.setItem(FONT_KEY, f); } catch(e){}
-  document.documentElement.style.setProperty("--font-scale", f);
-});
-
-window.addEventListener("scroll", () => {
-  $backToTop.classList.toggle("visible", window.scrollY > 400);
-});
-$backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
-
-loadFeatured();
-const urlParams = new URLSearchParams(window.location.se
+  try { localStor
