@@ -1,415 +1,179 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kayzer - Movies</title>
-    <style>
-        /* --- GLOBAL STYLES --- */
-        :root {
-            --bg-color: #0f1115;
-            --panel-bg: #1a1c22;
-            --text-main: #ffffff;
-            --text-muted: #8b8e99;
-            --accent-red: #ff4b4b;
-            --accent-blue: #2c88f7;
-            --border-color: #2a2d35;
-        }
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        }
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            padding-bottom: 80px;
-        }
-
-        /* --- HEADER STYLES --- */
-        .navbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 15px;
-            background-color: var(--bg-color);
-            border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-        .logo {
-            font-size: 24px;
-            font-weight: 900;
-            color: var(--accent-red);
-            letter-spacing: -1px;
-        }
-        .nav-icons {
-            display: flex;
-            gap: 10px;
-        }
-        .icon-btn {
-            background-color: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            color: white;
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-size: 14px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-        }
-
-        /* --- SEARCH BAR --- */
-        .search-container {
-            display: flex;
-            gap: 10px;
-            padding: 15px;
-            background-color: var(--bg-color);
-        }
-        .search-input {
-            flex: 1;
-            padding: 12px 15px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
-            background-color: var(--panel-bg);
-            color: white;
-            font-size: 16px;
-            outline: none;
-        }
-        .search-btn {
-            background-color: var(--accent-red);
-            color: white;
-            border: none;
-            padding: 0 20px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        /* --- YEAR FILTER --- */
-        .filter-container {
-            display: flex;
-            justify-content: flex-end;
-            padding: 0 15px 15px 15px;
-        }
-        .year-select {
-            background-color: var(--panel-bg);
-            color: white;
-            border: 1px solid var(--border-color);
-            padding: 8px 30px 8px 12px;
-            border-radius: 8px;
-            font-size: 14px;
-            appearance: none;
-            cursor: pointer;
-        }
-
-        /* --- MOVIE SECTIONS --- */
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 15px;
-            margin-top: 10px;
-        }
-        .section-title {
-            font-size: 20px;
-            font-weight: bold;
-        }
-        .toggle-group {
-            display: flex;
-            background-color: var(--panel-bg);
-            border-radius: 8px;
-            overflow: hidden;
-        }
-        .toggle-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            padding: 8px 16px;
-            font-size: 14px;
-            cursor: pointer;
-        }
-        .toggle-btn.active {
-            background-color: var(--accent-red);
-            color: white;
-            border-radius: 8px;
-        }
-        .movie-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-            gap: 15px;
-            padding: 0 15px 20px 15px;
-        }
-        .movie-card {
-            background-color: var(--panel-bg);
-            border-radius: 10px;
-            overflow: hidden;
-            cursor: pointer;
-            transition: transform 0.2s;
-            text-decoration: none;
-            color: inherit;
-            display: block;
-        }
-        .movie-card:hover {
-            transform: scale(1.05);
-        }
-        .movie-card img {
-            width: 100%;
-            height: 200px;
-            object-fit: cover;
-            display: block;
-        }
-        .movie-card-title {
-            padding: 10px;
-            font-size: 14px;
-            font-weight: 500;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        /* --- DOWNLOAD PAGE STYLES --- */
-        #download-page {
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            padding: 20px;
-            text-align: center;
-        }
-        .download-container {
-            text-align: center;
-            border: 2px solid #5e00a6;
-            border-radius: 10px;
-            padding: 20px;
-            width: 100%;
-            max-width: 400px;
-            background-color: var(--panel-bg);
-            box-shadow: 0 0 20px rgba(94, 0, 166, 0.3);
-        }
-        .movie-image {
-            width: 100%;
-            height: auto;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            aspect-ratio: 2/3;
-            object-fit: cover;
-        }
-        .movie-title {
-            font-size: 20px;
-            margin-bottom: 15px;
-            color: #fff;
-            font-weight: bold;
-        }
-        .timer {
-            font-size: 30px;
-            color: #ffd700;
-            margin-bottom: 10px;
-            font-weight: bold;
-        }
-        .download-btn {
-            display: none;
-            padding: 12px 24px;
-            font-size: 18px;
-            color: white;
-            background-color: #5e00a6;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            text-decoration: none;
-            width: 100%;
-            font-weight: bold;
-            transition: background 0.2s;
-        }
-        .download-btn:hover {
-            background-color: #9400d3;
-        }
-        .back-btn {
-            margin-top: 15px;
-            color: var(--accent-blue);
-            text-decoration: none;
-            font-size: 14px;
-            cursor: pointer;
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kayzer — Movies & TV</title>
+<meta name="description" content="Kayzer — browse trending movies and TV shows, stream instantly.">
+<meta property="og:title" content="Kayzer — Movies & TV">
+<meta property="og:description" content="Browse trending movies and TV shows, stream instantly.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kayzer">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff4d5a">
+<link rel="preconnect" href="https://api.themoviedb.org">
+<link rel="preconnect" href="https://image.tmdb.org">
+<link rel="stylesheet" href="index.css">
 </head>
 <body>
+<header>
+  <div class="bar">
+    <div class="logo" id="homeBtn">Kay<span>zer</span></div>
+    <div class="header-actions">
+      <button class="nav-btn" id="randomBtn" title="Surprise me">🎲</button>
+      <button class="nav-btn" id="themeBtn" title="Toggle theme">☀</button>
+      <button class="nav-btn font-btn" id="fontBtn" title="Font size">A</button>
+      <button class="nav-btn" id="myListBtn">My List</button>
+      <!-- Changed to external link button -->
+      <button class="nav-btn" id="downloadsBtn">Downloads</button>
+    </div>
+    <form class="search" id="searchForm">
+      <input id="q" placeholder="Search movies…" autocomplete="off">
+      <div class="autocomplete" id="autocomplete"></div>
+      <button type="submit">Search</button>
+    </form>
+  </div>
+</header>
 
-    <!-- ==================== MAIN PAGE (MOVIE LIST) ==================== -->
-    <div id="main-page">
-        <!-- Header -->
-        <div class="navbar">
-            <div class="logo">Kayzer</div>
-            <div class="nav-icons">
-                <button class="icon-btn">🎲</button>
-                <button class="icon-btn">❄️</button>
-                <button class="icon-btn">A</button>
-                <a href="#" class="icon-btn">My List</a>
-                <a href="#" class="icon-btn">Downloads</a>
-            </div>
-        </div>
+<main>
+  <section id="featuredBanner" class="featured" hidden></section>
 
-        <!-- Search -->
-        <div class="search-container">
-            <input type="text" class="search-input" placeholder="Search movies...">
-            <button class="search-btn">Search</button>
-        </div>
-
-        <!-- Filter -->
-        <div class="filter-container">
-            <select class="year-select">
-                <option>All Years</option>
-                <option>2025</option>
-                <option>2024</option>
-                <option>2023</option>
-            </select>
-        </div>
-
-        <!-- Trending -->
-        <div class="section-header">
-            <div class="section-title">Trending</div>
-            <div class="toggle-group">
-                <button class="toggle-btn active">Today</button>
-                <button class="toggle-btn">This Week</button>
-            </div>
-        </div>
-        <div class="movie-grid" id="trending-grid"></div>
-
-        <!-- Trending TV -->
-        <div class="section-header">
-            <div class="section-title">Trending TV</div>
-        </div>
-        <div class="movie-grid" id="trending-tv-grid"></div>
-
-        <!-- New Releases -->
-        <div class="section-header">
-            <div class="section-title">New Releases</div>
-        </div>
-        <div class="movie-grid" id="new-releases-grid"></div>
-
-        <!-- Anime -->
-        <div class="section-header">
-            <div class="section-title">Anime</div>
-        </div>
-        <div class="movie-grid" id="anime-grid"></div>
-
-        <!-- Now Playing -->
-        <div class="section-header">
-            <div class="section-title">Now Playing</div>
-        </div>
-        <div class="movie-grid" id="now-playing-grid"></div>
-
-        <!-- Top Rated -->
-        <div class="section-header">
-            <div class="section-title">Top Rated</div>
-        </div>
-        <div class="movie-grid" id="top-rated-grid"></div>
+  <section id="viewBrowseRails">
+    <div class="filters">
+      <div class="chips" id="genreChips"></div>
+      <select id="yearFilter"><option value="">All Years</option></select>
     </div>
 
-    <!-- ==================== DOWNLOAD PAGE ==================== -->
-    <div id="download-page">
-        <div class="download-container">
-            <div id="movieTitle" class="movie-title"></div>
-            <img id="moviePoster" src="" alt="Movie Poster" class="movie-image">
-            <div class="timer" id="timer">10</div>
-            <a href="#" id="downloadLink" class="download-btn" download>Download</a>
-            <a href="index.html" class="back-btn">← Back to Home</a>
-        </div>
+    <div class="row-section" id="continueSection" hidden>
+      <h2>Continue Watching</h2>
+      <div class="strip-row" id="continueRail"></div>
     </div>
 
-    <!-- ==================== SCRIPT ==================== -->
-    <script>
-        // --- DATA ---
-        const movies = {
-            'theoldway': {
-                title: 'The Old Way 2025',
-                image: 'https://th.bing.com/th/id/OIP.ukryF_q4IYOK5X-Mbf-msQHaK-?o=7&cb=iwp2rm=3&rs=1&pid=ImgDetMain',
-                link: 'https://macdn.hakunaymatata.com/resource/c1f9ca5f872ccbf6daaa01de90c08db0.mp4?Expires=1749122316&Signature=XvKjXt4DRW1Opu-8WaD~FdsZbyIAl9evDBXBkNaonq2WFWoCoODMWfHVB6uAz8yxfNTMBkYnn5axh4NRXtdYfs65LQjB6H01n0pTn11QScoUS~JsY2TOTbVODWi~4qjpWo001eb3hN3oOaegLjjtpD1WJv1OmuYwd7vgxfiDhLLcRdkH0h~3tvVsFhHtMYvgr6tHjJsNvpg2gM7m2IhJ2ZAaQgDScJQP85hHIv5ej6R4DTQVKKgWlk-d6kDWbS6i2WJsD4PTsrXrAR86JdBK42k0YYtR53QA0wZKK4PIBAO4JDCNt8YgWXJa4kM6vhLwYNzPQLHWU6ySzLmMYBxjgw__&Key-Pair-Id=KMHN1LQ1HEUPL'
-            },
-            'themonkey': {
-                title: 'The Monkey 2025',
-                image: 'https://m.media-amazon.com/images/M/MV5BMDIxYzI0OGQtZTZmZS00ZDU5LWI0Y2YtNzc5ZTk2NzMwMDM0XkEyXkFqcGc@._V1_FMjpg_UX1000_.jpg',
-                link: 'https://vgorigin.hakunaymatata.com/resource/a3d366feee82f0a6f2448e21abfb3f7d.mp4?Expires=1749119395&KeyName=wefeed&Signature=VMuZeuYrU6X91IOtTiyanNrY7zWcq6tLcgT5z6nqnUf-4xqQS97YaDEKceICQf_Emx2B0870pMws1FKbNiFWBw'
-            },
-            'silentzone': {
-                title: 'Silent Zone 2025',
-                image: 'https://th.bing.com/th/id/OIP.4lAb2sSBmXiWFBJpx68SOQHaKs?o=7&cb=iwp2rm=3&rs=1&pid=ImgDetMain',
-                link: 'https://macdn.hakunaymatata.com/resource/7982c69b516a443f81780396319ed073.mp4?Expires=1749121364&Signature=DjD27BnTPUyKKVYHYdf9GssixdYimfQfAROxyppbPciR8p6bZoU2jCepxcBmznTO~cVA5EC4JjlRvuhY0-fWSpe2z4BRMgrKpoitF9RJNdr0R3dlksUxM-IAK1t9dHvp6Xp8NjmN06CADT0ErBhLu9Crt1uuvnrcqjV5tShd3FXLILPoGGp74SGiJ1xp9PpqKFvtpebhbg~mzlzXTTYOzHSbjPlL6ZoisU5PX74tc5M39pZyOaQf7arUL69jfwrkMKwvEK4xFiJ-DxAXbvnGxtXWCTQu5igkDKyGMPXdQgFSjEi0T6MWzawsuzRUdaq9Dl4k6Sj2Xq8cTqLKY9qXrA__&Key-Pair-Id=KMHN1LQ1HEUPL'
-            },
-            'exterritorial': {
-                title: 'Exterritorial 2025',
-                image: 'https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjBbvU2w-IKjY-31pRDdOrSBX0VrUaGUbC0W3h7UDMYssZMEBvNY4Sm69KNhMxhkWLrpinaI8b8XkIS7S2UOmMK_NM4FsI85p3CAN3ykZCn7MtA9SLORpEqeadphjPpmoZnBHr4wlxIpP2JSDaTBaTV6T8scA-MS9R9iZrpCowKvLzCWWfkx1CqfKwZKdzQ/s16000/Exterritorial%201.jpg',
-                link: 'https://vgorigin.hakunaymatata.com/resource/57ac19d76147a096dac8cbe1f1060b1c.mp4?Expires=1749121328&KeyName=wefeed&Signature=VT0HX71ZMNFKmngETy25VLgjVABJDf93Y9HcgovRzvEsW8yWk-mLCZq0gIksZSc8BrG7Z7VS6MvOPjaRQW9lDw'
-            },
-            'deathofaunicorn': {
-                title: 'Death Of A Unicorn',
-                image: 'https://th.bing.com/th/id/OIP.xclA_UdAtWWjPb4WIQUAoQHaK-?cb=iwp2&rs=1&pid=ImgDetMain',
-                link: 'https://vgorigin.hakunaymatata.com/resource/09b333de300e1132ba20ccfc130797fd.mp4?Expires=1749119490&KeyName=wefeed&Signature=c0kXOBJ15GnH9VLVtO-5ybzarcApFdpscf_FXxga84DpeSeAvTY2vGMEX6U7qjznE-dggYcekfSRYmbgiQJFCA'
-            }
-        };
+    <div class="row-section" id="becauseSection" hidden>
+      <h2 id="becauseTitle">Because You Watched</h2>
+      <div class="strip-row" id="becauseRail"></div>
+    </div>
 
-        // --- LOGIC ---
-        const urlParams = new URLSearchParams(window.location.search);
-        const movieId = urlParams.get('movie');
+    <div class="row-section" id="filterSection" hidden>
+      <h2 id="filterTitle">Results</h2>
+      <div class="grid" id="filterGrid"></div>
+      <div class="pager">
+        <button id="filterPrev">‹ Prev</button>
+        <button id="filterNext">Next ›</button>
+      </div>
+    </div>
 
-        // 1. If a movie is selected, show the download page
-        if (movieId && movies[movieId]) {
-            document.getElementById('main-page').style.display = 'none';
-            document.getElementById('download-page').style.display = 'flex';
-            
-            const movie = movies[movieId];
-            document.getElementById('movieTitle').textContent = movie.title;
-            document.getElementById('moviePoster').src = movie.image;
-            document.getElementById('moviePoster').alt = movie.title;
-            
-            let timeLeft = 10;
-            const timerElement = document.getElementById('timer');
-            const downloadLink = document.getElementById('downloadLink');
+    <div class="row-section">
+      <div class="row-head">
+        <h2>Trending</h2>
+        <div class="toggle" id="trendToggle">
+          <button data-trend="day" class="active">Today</button>
+          <button data-trend="week">This Week</button>
+        </div>
+      </div>
+      <div class="strip-row skeleton-row" id="trendingMovies"></div>
+    </div>
 
-            const countdown = setInterval(() => {
-                timeLeft--;
-                timerElement.textContent = timeLeft;
-                if (timeLeft <= 0) {
-                    clearInterval(countdown);
-                    timerElement.style.display = 'none'; // Hide timer
-                    downloadLink.style.display = 'block';
-                    downloadLink.href = movie.link;
-                    downloadLink.textContent = `Download ${movie.title}`;
-                }
-            }, 1000);
-        } 
-        // 2. Otherwise, show the main page and populate the grids
-        else {
-            document.getElementById('main-page').style.display = 'block';
-            document.getElementById('download-page').style.display = 'none';
+    <div class="row-section">
+      <h2>Trending TV</h2>
+      <div class="strip-row skeleton-row" id="trendingTV"></div>
+    </div>
 
-            // Helper function to create movie cards
-            const createCard = (id, movie) => {
-                return `
-                    <a href="?movie=${id}" class="movie-card">
-                        <img src="${movie.image}" alt="${movie.title}" onerror="this.src='https://via.placeholder.com/200x300?text=No+Image'">
-                        <div class="movie-card-title">${movie.title}</div>
-                    </a>
-                `;
-            };
+    <div class="row-section">
+      <h2>New Releases</h2>
+      <div class="strip-row skeleton-row" id="upcoming"></div>
+    </div>
 
-            // Populate grids with some movies
-            const keys = Object.keys(movies);
-            const trendingGrid = document.getElementById('trending-grid');
-            const newReleasesGrid = document.getElementById('new-releases-grid');
-            const nowPlayingGrid = document.getElementById('now-playing-grid');
+    <div class="row-section">
+      <h2>Anime</h2>
+      <div class="strip-row skeleton-row" id="animeRail"></div>
+    </div>
 
-            trendingGrid.innerHTML = keys.slice(0, 4).map(id => createCard(id, movies[id])).join('');
-            newReleasesGrid.innerHTML = keys.slice(0, 6).map(id => createCard(id, movies[id])).join('');
-            nowPlayingGrid.innerHTML = keys.slice(2, 6).map(id => createCard(id, movies[id])).join('');
-        }
-    </script>
+    <div class="row-section">
+      <h2>Now Playing</h2>
+      <div class="strip-row skeleton-row" id="nowPlaying"></div>
+    </div>
+
+    <div class="row-section">
+      <h2>Top Rated</h2>
+      <div class="strip-row skeleton-row" id="topRated"></div>
+    </div>
+  </section>
+
+  <section id="viewBrowse" hidden>
+    <div class="status" id="status"></div>
+    <div class="grid skeleton-grid" id="grid"></div>
+    <div class="pager">
+      <button id="prev">‹ Prev</button>
+      <button id="next">Next ›</button>
+    </div>
+  </section>
+
+  <section id="viewMyList" hidden>
+    <h2 style="margin-bottom:20px">My Watchlist</h2>
+    <div class="grid" id="myListGrid"></div>
+    <div id="myListEmpty" class="empty-state" hidden>
+      <div class="empty-icon">🎬</div>
+      <p>Your watchlist is empty.</p>
+      <p class="empty-hint">Browse movies to add something.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-brand-block">
+    <div class="footer-logo">Kay<span>zer</span></div>
+    <p class="footer-tagline">Kayzer - Full Movies and TV Series Online. Here you can watch movies online in high quality for free without annoying advertising, just come and enjoy your movies online.</p>
+    <p class="footer-disclaimer">
+      <strong>Disclaimer:</strong> Copyrights and trademarks for the movies and tv series, and other promotional materials are held by their respective owners and their use is allowed under the fair use clause of the Copyright Law. All Series Videos are hosted on sharing website, and provided by 3rd parties not affiliated with this site or its server.
+    </p>
+    <div class="footer-socials">
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="social-btn tg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Telegram Channel
+      </a>
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="social-btn tg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Request Group
+      </a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    Copyright © Kayzer. All Rights Reserved.
+  </div>
+</footer>
+
+<div class="welcome-modal" id="welcomeModal" hidden>
+  <div class="welcome-sheet">
+    <button class="welcome-close" id="welcomeClose">×</button>
+    <div class="welcome-brand">Kay<span>zer</span></div>
+    <h2>Welcome to Kayzer</h2>
+    <p>Stream movies and TV shows free. Join our Telegram for updates, requests, and new drops.</p>
+    
+    <!-- Added download button here -->
+    <div class="welcome-actions">
+      <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+        Join Telegram
+      </a>
+      <a href="https://your-download-site.com" target="_blank" rel="noopener" class="welcome-dl">
+        ⬇ Download Movies Here
+      </a>
+    </div>
+
+    <p class="welcome-credit">Powered by TMDB</p>
+    <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
+  </div>
+</div>
+
+<a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="tg-bubble" aria-label="Telegram">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+</a>
+
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+<script src="index.js"></script>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
 </body>
 </html>
