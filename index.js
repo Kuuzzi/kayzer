@@ -40,7 +40,7 @@
 
 /* ---------- config ---------- */
 const API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9"; // <-- if 401, replace with a live v3 key
+const API_KEY  = "a080860efc8d087144438676ae848c27"; // <-- if 401, replace with a live v3 key
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const BACK_BASE = "https://image.tmdb.org/t/p/w1280";
 const WL_KEY   = "kayzer_watchlist";
