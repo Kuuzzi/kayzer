@@ -1,5 +1,5 @@
-wwconst API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "a080860efc8d087144438676ae848c27";
+const API_BASE = "https://api.themoviedb.org/3";
+const API_KEY  = "a080860efc8d087144438676ae848c27"; // same working key as index.js
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
@@ -21,7 +21,8 @@ async function api(path, params={}){
   const url = new URL(API_BASE + path);
   url.searchParams.set("api_key", API_KEY);
   for (const k in params) url.searchParams.set(k, params[k]);
-  const r = await fetch(url); if(!r.ok) throw new Error("API "+r.status);
+  const r = await fetch(url);
+  if(!r.ok) throw new Error("API " + r.status);
   return r.json();
 }
 
@@ -157,32 +158,51 @@ function findDownload(m){
 
 async function loadExtras(){
   try{
-    const credits = await api(`/${mediaType}/${mediaId}/credits`).catch(()=>null);
-    if(credits && credits.cast && credits.cast.length){
-      $castStrip.innerHTML = credits.cast.slice(0,10).map(c => `
-        <div class="cast-card">
-          ${c.profile_path ? `<img src="${IMG_BASE}${c.profile_path}" alt="">`
-            : `<img alt="">`}
-          <div class="name">${esc(c.name)}</div>
-          <div class="role">${esc(c.character || "")}</div>
-        </div>`).join("");
-      $castRow.hidden = false;
-      const starsStr = credits.cast.slice(0,5).map(c => c.name).join(", ");
-      document.getElementById("iStars").textContent = starsStr || "—";
+    // Credits (cast + crew)
+    const credits = await api(`/${mediaType}/${mediaId}/credits`).catch(() => null);
+
+    if(credits){
+      // Cast
+      if(credits.cast && credits.cast.length){
+        $castStrip.innerHTML = credits.cast.slice(0, 12).map(c => `
+          <div class="cast-card">
+            ${c.profile_path
+              ? `<img src="${IMG_BASE}${c.profile_path}" alt="" loading="lazy">`
+              : `<div style="width:90px;height:120px;background:var(--skeleton);border-radius:8px"></div>`}
+            <div class="name">${esc(c.name)}</div>
+            <div class="role">${esc(c.character || "")}</div>
+          </div>`).join("");
+        $castRow.hidden = false;
+
+        const starsStr = credits.cast.slice(0, 5).map(c => c.name).join(", ");
+        document.getElementById("iStars").textContent = starsStr || "—";
+      }
+
+      // Director / Creator
+      if(credits.crew && credits.crew.length){
+        let director = credits.crew.find(c => c.job === "Director");
+        if(!director && mediaType === "tv"){
+          // For TV shows, fall back to Creator / Executive Producer
+          director = credits.crew.find(c => c.job === "Creator" || c.job === "Executive Producer");
+        }
+        if(director){
+          document.getElementById("iDirector").textContent = director.name;
+        }
+      }
     }
-    if(credits && credits.crew){
-      const dir = credits.crew.find(c => c.job === "Director");
-      if(dir) document.getElementById("iDirector").textContent = dir.name;
-    }
-    const videos = await api(`/${mediaType}/${mediaId}/videos`).catch(()=>null);
+
+    // Trailer
+    const videos = await api(`/${mediaType}/${mediaId}/videos`).catch(() => null);
     if(videos && videos.results){
-      const tr = videos.results.find(v => v.site === "YouTube" && v.type === "Trailer");
+      const tr = videos.results.find(v => v.site === "YouTube" && (v.type === "Trailer" || v.type === "Teaser"));
       if(tr) window._trailerKey = tr.key;
     }
-    const providers = await api(`/${mediaType}/${mediaId}/watch/providers`).catch(()=>null);
+
+    // Watch providers
+    const providers = await api(`/${mediaType}/${mediaId}/watch/providers`).catch(() => null);
     if(providers && providers.results && providers.results.US){
       const p = providers.results.US;
-      const all = [...(p.flatrate||[]), ...(p.free||[]), ...(p.rent||[])].slice(0,8);
+      const all = [...(p.flatrate||[]), ...(p.free||[]), ...(p.rent||[]), ...(p.buy||[])].slice(0, 8);
       if(all.length){
         $providersStrip.innerHTML = all.map(x => `
           <div class="provider-card">
@@ -192,7 +212,9 @@ async function loadExtras(){
         $providersRow.hidden = false;
       }
     }
-  }catch(e){ console.error(e); }
+  }catch(e){
+    console.error("loadExtras error:", e);
+  }
 }
 
 function openTrailer(){
@@ -201,40 +223,77 @@ function openTrailer(){
   $trailerModal.hidden = false;
 }
 $trailerClose.addEventListener("click", () => {
-  $trailerModal.hidden = true; $trailerWrap.innerHTML = "";
+  $trailerModal.hidden = true;
+  $trailerWrap.innerHTML = "";
 });
 $trailerModal.addEventListener("click", e => {
-  if(e.target === $trailerModal){ $trailerModal.hidden = true; $trailerWrap.innerHTML = ""; }
+  if(e.target === $trailerModal){
+    $trailerModal.hidden = true;
+    $trailerWrap.innerHTML = "";
+  }
 });
 
 async function loadDetails(){
   try{
     const d = await api(`/${mediaType}/${mediaId}`);
     const m = normalize(d);
-    
-    // FIX: Push the correct poster to Continue Watching now that we have it
+
+    // Add to Continue Watching with correct poster
     addCW(m);
 
+    // Title + basic meta
     document.getElementById("wTitle").textContent = m.title;
-    const runtime = mediaType==='movie' && d.runtime ? ` · ${d.runtime} min` : '';
+
+    let runtimeText = "";
+    if(mediaType === "movie" && d.runtime){
+      runtimeText = ` · ${d.runtime} min`;
+    } else if(mediaType === "tv" && d.episode_run_time && d.episode_run_time.length){
+      runtimeText = ` · ${d.episode_run_time[0]} min/ep`;
+    }
+
     document.getElementById("wSub").textContent =
-      `${m.year || "—"}${m.rating ? " · ★ " + Number(m.rating).toFixed(1) : ""}${runtime}`;
-    
-    if(d.tagline) document.getElementById("wTagline").textContent = `"${d.tagline}"`;
+      `${m.year || "—"}${m.rating ? " · ★ " + Number(m.rating).toFixed(1) : ""}${runtimeText}`;
+
+    if(d.tagline){
+      document.getElementById("wTagline").textContent = `"${d.tagline}"`;
+    }
+
     document.getElementById("wOverview").textContent = d.overview || m.overview;
 
+    // Info table
     const genresStr = (d.genres || []).map(g => g.name).join(", ");
     document.getElementById("iGenre").textContent = genresStr || "—";
-    document.getElementById("iRelease").textContent = (d.release_date || d.first_air_date) || "—";
-    document.getElementById("iDuration").textContent = d.runtime ? `${d.runtime} min` : "—";
-    const countries = (d.production_countries || d.origin_country || []).map(c => c.name || c).join(", ");
+
+    document.getElementById("iRelease").textContent =
+      (d.release_date || d.first_air_date) || "—";
+
+    // Duration
+    if(mediaType === "movie" && d.runtime){
+      document.getElementById("iDuration").textContent = `${d.runtime} min`;
+    } else if(mediaType === "tv" && d.episode_run_time && d.episode_run_time.length){
+      document.getElementById("iDuration").textContent = `${d.episode_run_time[0]} min / episode`;
+    } else {
+      document.getElementById("iDuration").textContent = "—";
+    }
+
+    // Country
+    let countries = "";
+    if(d.production_countries && d.production_countries.length){
+      countries = d.production_countries.map(c => c.name).join(", ");
+    } else if(d.origin_country && d.origin_country.length){
+      countries = d.origin_country.join(", ");
+    }
     document.getElementById("iCountry").textContent = countries || "—";
 
+    // Stars & Director are filled in loadExtras (credits call)
+
+    // Action buttons
     const saved = isWL(m.id);
     const dl = findDownload(m);
+
     $actions.innerHTML = `
-      <button class="action-btn ${saved?'active':''}" id="wlBtn">
-        ${saved?'✓ In Watchlist':'+ Add to Watchlist'}
+      <button class="action-btn ${saved ? 'active' : ''}" id="wlBtn">
+        ${saved ? '✓ In Watchlist' : '+ Add to Watchlist'}
       </button>
       <button class="action-btn" id="shareBtn">↗ Share</button>
       <button class="action-btn" id="trailerBtn">▶ Trailer</button>
@@ -242,12 +301,13 @@ async function loadDetails(){
         ? `<button class="action-btn" id="dlBtn">⬇ Download</button>`
         : `<button class="action-btn" id="dlBtn" disabled title="No download link added yet">⬇ Download (Not Available)</button>`
       }`;
-    
+
     document.getElementById("wlBtn").addEventListener("click", e => {
       const added = toggleWL(m);
       e.target.classList.toggle("active", added);
       e.target.textContent = added ? '✓ In Watchlist' : '+ Add to Watchlist';
     });
+
     document.getElementById("shareBtn").addEventListener("click", async () => {
       const url = window.location.href;
       try{
@@ -255,72 +315,112 @@ async function loadDetails(){
         const btn = document.getElementById("shareBtn");
         btn.textContent = "✓ Copied!";
         setTimeout(() => btn.textContent = "↗ Share", 1500);
-      }catch{ prompt("Copy this link:", url); }
+      }catch{
+        prompt("Copy this link:", url);
+      }
     });
+
     document.getElementById("trailerBtn").addEventListener("click", openTrailer);
+
     if(dl){
       document.getElementById("dlBtn").addEventListener("click", () => {
-        $dlTitle.textContent = `${m.title}${m.year ? ' ('+m.year+')' : ''}`;
+        $dlTitle.textContent = `${m.title}${m.year ? ' (' + m.year + ')' : ''}`;
         $dlLink.href = dl.link;
         $dlModal.hidden = false;
       });
     }
-    loadExtras();
-  }catch(e){ console.error(e); }
+
+    // Load cast, director, trailer key, providers
+    await loadExtras();
+
+  }catch(e){
+    console.error("loadDetails error:", e);
+    document.getElementById("wTitle").textContent = "Error loading details";
+    document.getElementById("wOverview").textContent = e.message;
+  }
 }
 
 $dlClose.addEventListener("click", () => $dlModal.hidden = true);
-$dlModal.addEventListener("click", e => { if(e.target === $dlModal) $dlModal.hidden = true; });
+$dlModal.addEventListener("click", e => {
+  if(e.target === $dlModal) $dlModal.hidden = true;
+});
 document.addEventListener("keydown", e => {
-  if(e.key === "Escape"){ $dlModal.hidden = true; $trailerModal.hidden = true; $trailerWrap.innerHTML = ""; }
+  if(e.key === "Escape"){
+    $dlModal.hidden = true;
+    $trailerModal.hidden = true;
+    $trailerWrap.innerHTML = "";
+  }
 });
 
-function skeletonRail(n=8){
-  $topRail.innerHTML = ""; $topRail.classList.add("skeleton-row");
-  for(let i=0;i<n;i++){ const s=document.createElement("div"); s.className="skeleton-card"; $topRail.appendChild(s); }
+function skeletonRail(n = 8){
+  $topRail.innerHTML = "";
+  $topRail.classList.add("skeleton-row");
+  for(let i = 0; i < n; i++){
+    const s = document.createElement("div");
+    s.className = "skeleton-card";
+    $topRail.appendChild(s);
+  }
 }
-function skeletonRec(n=6){
-  $recRail.innerHTML = ""; $recWrap.classList.add("skeleton-rail");
-  for(let i=0;i<n;i++){
-    const s=document.createElement("div"); s.className="rec-skel";
+function skeletonRec(n = 6){
+  $recRail.innerHTML = "";
+  $recWrap.classList.add("skeleton-rail");
+  for(let i = 0; i < n; i++){
+    const s = document.createElement("div");
+    s.className = "rec-skel";
     s.innerHTML = `<div class="thumb"></div><div class="lines"><div></div><div></div></div>`;
     $recRail.appendChild(s);
   }
 }
 
 async function loadRails(){
-  skeletonRec(6); skeletonRail(8);
+  skeletonRec(6);
+  skeletonRail(8);
+
   try{
     const [recs, top] = await Promise.all([
-      api(`/${mediaType}/${mediaId}/recommendations`).catch(()=>({results:[]})),
-      api("/movie/top_rated", {page:1}).catch(()=>({results:[]})),
+      api(`/${mediaType}/${mediaId}/recommendations`).catch(() => ({ results: [] })),
+      api("/movie/top_rated", { page: 1 }).catch(() => ({ results: [] })),
     ]);
-    renderRecRail((recs.results || []).slice(0,10).map(normalize));
-    renderTopRail((top.results || []).slice(0,12).map(normalize));
-  }catch(e){ console.error(e); }
+
+    renderRecRail((recs.results || []).slice(0, 12).map(normalize));
+    renderTopRail((top.results || []).slice(0, 15).map(normalize));
+  }catch(e){
+    console.error("loadRails error:", e);
+  }
 }
 
 function renderRecRail(items){
   $recWrap.classList.remove("skeleton-rail");
-  if(!items.length){ $recRail.innerHTML = `<div style="color:var(--dim);font-size:13px">No recommendations.</div>`; return; }
+  if(!items.length){
+    $recRail.innerHTML = `<div style="color:var(--dim);font-size:13px;padding:8px">No recommendations.</div>`;
+    return;
+  }
   $recRail.innerHTML = "";
   items.forEach(m => {
     const el = document.createElement("div");
     el.className = "rec-item";
     el.innerHTML = `
-      ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">` : `<img alt="">`}
+      ${m.poster
+        ? `<img loading="lazy" src="${m.poster}" alt="">`
+        : `<div style="width:44px;height:66px;background:var(--skeleton);border-radius:6px"></div>`}
       <div class="meta">
         <div class="t">${esc(m.title)}</div>
         <div class="y">${m.year || "—"}</div>
       </div>`;
-    el.addEventListener("click", () => { addCW(m); window.location.href = `stream.html?id=${m.id}&type=${m.type}`; });
+    el.addEventListener("click", () => {
+      addCW(m);
+      window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
+    });
     $recRail.appendChild(el);
   });
 }
 
 function renderTopRail(items){
   $topRail.classList.remove("skeleton-row");
-  if(!items.length){ $topRail.innerHTML = ""; return; }
+  if(!items.length){
+    $topRail.innerHTML = "";
+    return;
+  }
   $topRail.innerHTML = "";
   items.forEach(m => {
     const el = document.createElement("div");
@@ -329,30 +429,40 @@ function renderTopRail(items){
       ${m.poster ? `<img loading="lazy" src="${m.poster}" alt="">` : ``}
       <div class="t">${esc(m.title)}</div>
       <div class="y">${m.year || "—"}</div>`;
-    el.addEventListener("click", () => { addCW(m); window.location.href = `stream.html?id=${m.id}&type=${m.type}`; });
+    el.addEventListener("click", () => {
+      addCW(m);
+      window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
+    });
     $topRail.appendChild(el);
   });
 }
 
 window.addEventListener("scroll", () => {
   $backToTop.classList.toggle("visible", window.scrollY > 400);
+
   if(!mediaId) return;
   const shouldMini = window.scrollY > 800 && !miniActive;
   if(shouldMini){
-    miniActive = true; $miniPlayer.hidden = false;
+    miniActive = true;
+    $miniPlayer.hidden = false;
     const iframe = document.getElementById("playerIframe");
-    if(iframe) $miniContent.innerHTML = `<iframe src="${iframe.src}" allowfullscreen allow="autoplay"></iframe>`;
+    if(iframe){
+      $miniContent.innerHTML = `<iframe src="${iframe.src}" allowfullscreen allow="autoplay"></iframe>`;
+    }
   }
 });
 $miniClose.addEventListener("click", () => {
-  miniActive = false; $miniPlayer.hidden = true; $miniContent.innerHTML = "";
+  miniActive = false;
+  $miniPlayer.hidden = true;
+  $miniContent.innerHTML = "";
 });
 
 $form.addEventListener("submit", e => {
   e.preventDefault();
   window.location.href = `index.html?q=${encodeURIComponent($q.value.trim())}`;
 });
-$backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
+$backToTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
 $themeBtn.addEventListener("click", () => {
   const cur = document.documentElement.getAttribute("data-theme");
   const next = cur === "light" ? "dark" : "light";
@@ -375,8 +485,8 @@ async function init(){
   buildSourceBar();
   renderPlayer();
   await buildTVBar();
-  await loadDetails();
-  await loadRails();
+  await loadDetails();   // fills Genre, Release, Duration, Country + calls loadExtras for Stars/Director
+  await loadRails();     // Recommended + Top Rated
 }
 init();
 
