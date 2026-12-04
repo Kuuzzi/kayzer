@@ -40,7 +40,7 @@
 
 /* ---------- config ---------- */
 const API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "a080860efc8d087144438676ae848c27"; // <-- if 401, replace with a live v3 key
+const API_KEY  = "a080860efc8d087144438676ae848c27";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const BACK_BASE = "https://image.tmdb.org/t/p/w1280";
 const WL_KEY   = "kayzer_watchlist";
@@ -248,7 +248,6 @@ function makeStripCard(m){
   return el;
 }
 
-// FIX: empty-state + error message so a dead API reads as a message, not a hung skeleton
 function renderRail(id, items, err){
   const $rail = document.getElementById(id);
   if(!$rail) return;
@@ -474,7 +473,12 @@ $themeBtn.addEventListener("click", () => {
   try { localStorage.setItem(THEME_KEY, next); } catch(e){}
   $themeBtn.textContent = next === "light" ? "☾" : "☀";
 });
+
 $fontBtn.addEventListener("click", () => {
   let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
   f = f >= 1.25 ? 0.9 : f + 0.1;
-  try { localStor
+  try { localStorage.setItem(FONT_KEY, f); } catch(e){}
+  document.documentElement.style.setProperty("--font-scale", f);
+});
+
+window.addEventListene
