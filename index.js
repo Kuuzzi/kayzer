@@ -5,7 +5,7 @@ const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
 const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
-const WELCOME_KEY = "kayzer_welcome_seen_v2"; // Changed v1 to v2 to force it to show again for you
+const WELCOME_KEY = "kayzer_welcome_seen_v2";
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => (
   {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
@@ -61,7 +61,7 @@ const $home             = document.getElementById("homeBtn");
 const $backToTop        = document.getElementById("backToTop");
 const $myListBtn        = document.getElementById("myListBtn");
 const $myListGrid       = document.getElementById("myListGrid");
-const $myListStatus     = document.getElementById("myListStatus");
+const $myListEmpty      = document.getElementById("myListEmpty");
 const $ac               = document.getElementById("autocomplete");
 const $continueSection  = document.getElementById("continueSection");
 const $continueRail     = document.getElementById("continueRail");
@@ -78,8 +78,11 @@ const $downloadsBtn     = document.getElementById("downloadsBtn");
 const $welcomeModal     = document.getElementById("welcomeModal");
 const $welcomeClose     = document.getElementById("welcomeClose");
 const $welcomeSkip      = document.getElementById("welcomeSkip");
+const $randomBtn        = document.getElementById("randomBtn");
+const $trendToggle      = document.getElementById("trendToggle");
 
 let page = 1, query = "", totalPages = 1;
+let currentTrend = "day";
 
 /* genre + year */
 const GENRES = [
@@ -149,6 +152,7 @@ $filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filter
 /* skeletons */
 function showSkeletons(el, n=8){
   el.innerHTML = "";
+  el.classList.add("skeleton-row");
   for(let i=0;i<n;i++){
     const s = document.createElement("div");
     s.className = "skeleton-card";
@@ -171,12 +175,15 @@ function makeStripCard(m){
   });
   return el;
 }
+
 function renderRail(id, items){
   const $rail = document.getElementById(id);
+  if(!$rail) return;
   $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
   items.forEach(m => $rail.appendChild(makeStripCard(m)));
 }
+
 function renderContinueRail(){
   const list = loadCW();
   if(!list.length){ $continueSection.hidden = true; return; }
@@ -186,22 +193,57 @@ function renderContinueRail(){
 }
 
 async function loadRails(){
+  // skeletons for every rail
   showSkeletons(document.getElementById("trendingMovies"));
   showSkeletons(document.getElementById("trendingTV"));
+  showSkeletons(document.getElementById("upcoming"));
+  showSkeletons(document.getElementById("animeRail"));
   showSkeletons(document.getElementById("nowPlaying"));
   showSkeletons(document.getElementById("topRated"));
+
   try {
-    const [tM, tT, np, tr] = await Promise.all([
-      api("/trending/movie/day"),
-      api("/trending/tv/day"),
+    const [tM, tT, upcoming, anime, np, tr] = await Promise.all([
+      api(`/trending/movie/${currentTrend}`),
+      api(`/trending/tv/${currentTrend}`),
+      api("/movie/upcoming"),
+      // Anime = Animation genre + Japanese language
+      api("/discover/tv", {
+        with_genres: 16,
+        with_original_language: "ja",
+        sort_by: "popularity.desc"
+      }),
       api("/movie/now_playing"),
       api("/movie/top_rated")
     ]);
+
     renderRail("trendingMovies", (tM.results||[]).slice(0,20).map(normalize));
     renderRail("trendingTV",     (tT.results||[]).slice(0,20).map(normalize));
+    renderRail("upcoming",       (upcoming.results||[]).slice(0,20).map(normalize));
+    renderRail("animeRail",      (anime.results||[]).slice(0,20).map(normalize));
     renderRail("nowPlaying",     (np.results||[]).slice(0,20).map(normalize));
     renderRail("topRated",       (tr.results||[]).slice(0,20).map(normalize));
-  } catch(e){ console.error(e); }
+  } catch(e){
+    console.error("loadRails error:", e);
+  }
+}
+
+/* trend day / week toggle */
+if($trendToggle){
+  $trendToggle.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-trend]");
+    if(!btn) return;
+    currentTrend = btn.dataset.trend;
+    $trendToggle.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+    showSkeletons(document.getElementById("trendingMovies"));
+    showSkeletons(document.getElementById("trendingTV"));
+    Promise.all([
+      api(`/trending/movie/${currentTrend}`),
+      api(`/trending/tv/${currentTrend}`)
+    ]).then(([tM, tT]) => {
+      renderRail("trendingMovies", (tM.results||[]).slice(0,20).map(normalize));
+      renderRail("trendingTV",     (tT.results||[]).slice(0,20).map(normalize));
+    }).catch(console.error);
+  });
 }
 
 /* grid */
@@ -279,8 +321,11 @@ function showMyListView(){
   $viewMyList.hidden = false;
   $myListGrid.innerHTML = "";
   const list = loadWL();
-  if(!list.length){ $myListStatus.textContent = "Your watchlist is empty."; return; }
-  $myListStatus.textContent = "";
+  if(!list.length){
+    $myListEmpty.hidden = false;
+    return;
+  }
+  $myListEmpty.hidden = true;
   list.forEach(m => $myListGrid.appendChild(posterCard(m)));
 }
 
@@ -350,12 +395,27 @@ $fontBtn.addEventListener("click", () => {
   document.documentElement.style.setProperty("--font-scale", f);
 });
 
+/* random button */
+if($randomBtn){
+  $randomBtn.addEventListener("click", async () => {
+    try{
+      const data = await api("/movie/popular", { page: Math.floor(Math.random()*20)+1 });
+      const items = (data.results||[]).map(normalize);
+      if(items.length){
+        const m = items[Math.floor(Math.random()*items.length)];
+        addCW(m);
+        window.location.href = `stream.html?id=${m.id}&type=${m.type}`;
+      }
+    }catch(e){ console.error(e); }
+  });
+}
+
 window.addEventListener("scroll", () => {
   $backToTop.classList.toggle("visible", window.scrollY > 400);
 });
 $backToTop.addEventListener("click", () => window.scrollTo({top:0, behavior:"smooth"}));
 
-/* welcome popup — fixed to run after page load */
+/* welcome popup */
 window.addEventListener("load", () => {
   const hasSeen = localStorage.getItem(WELCOME_KEY);
   if(!hasSeen){
