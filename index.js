@@ -1,45 +1,45 @@
-/* ---------- POPUP (top-of-file, failsafe) ---------- */
+/* ---------- POPUP ---------- */
 (function initWelcome(){
-  const KEY = "kayzer_welcome_v6"; // Bumped so you see it again
-  const show = () => {
-    let modal = document.getElementById("welcomeModal");
-    if(!modal){
-      modal = document.createElement("div");
-      modal.id = "welcomeModal";
-      modal.className = "welcome-modal";
-      modal.innerHTML = `
-        <div class="welcome-sheet">
-          <button class="welcome-close" id="welcomeClose">×</button>
-          <div class="welcome-brand">Kay<span>zer</span></div>
-          <h2>Welcome to Kayzer</h2>
-          <p>Stream movies and TV shows free. Join our Telegram for updates.</p>
-          <div class="welcome-actions">
-            <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">Join Telegram</a>
-          </div>
-          <p class="welcome-credit">Powered by TMDB</p>
-          <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
-        </div>`;
-      document.body.appendChild(modal);
-    }
-    modal.hidden = false;
-    const close = () => {
-      modal.hidden = true;
-      try { localStorage.setItem(KEY, "1"); } catch(e){}
-    };
-    document.getElementById("welcomeClose").onclick = close;
-    document.getElementById("welcomeSkip").onclick = close;
-    modal.onclick = (e) => { if(e.target === modal) close(); };
-  };
+  const KEY = "kayzer_welcome_v8";
   window.addEventListener("load", () => {
     let seen = false;
     try { seen = localStorage.getItem(KEY); } catch(e){}
-    if(!seen) setTimeout(show, 400);
+    if(seen) return;
+    
+    setTimeout(() => {
+      let modal = document.getElementById("welcomeModal");
+      if(!modal){
+        modal = document.createElement("div");
+        modal.id = "welcomeModal";
+        modal.className = "welcome-modal";
+        modal.innerHTML = `
+          <div class="welcome-sheet">
+            <button class="welcome-close" id="welcomeClose">×</button>
+            <div class="welcome-brand">Kay<span>zer</span></div>
+            <h2>Welcome to Kayzer</h2>
+            <p>Stream movies and TV shows free. Join our Telegram for updates.</p>
+            <div class="welcome-actions">
+              <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">Join Telegram</a>
+            </div>
+            <p class="welcome-credit">Powered by TMDB</p>
+            <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
+          </div>`;
+        document.body.appendChild(modal);
+      }
+      modal.hidden = false;
+      const close = () => {
+        modal.hidden = true;
+        try { localStorage.setItem(KEY, "1"); } catch(e){}
+      };
+      document.getElementById("welcomeClose").onclick = close;
+      document.getElementById("welcomeSkip").onclick = close;
+      modal.onclick = (e) => { if(e.target === modal) close(); };
+    }, 400);
   });
 })();
 
-/* ---------- config ---------- */
+/* ---------- CONFIG ---------- */
 const API_BASE = "https://api.themoviedb.org/3";
-// NOTE: If the page stays blank, this API key is dead.
 const API_KEY  = "a080860efc8d087144438676ae848c27"; 
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const BACK_BASE = "https://image.tmdb.org/t/p/w1280";
@@ -48,34 +48,44 @@ const CW_KEY   = "kayzer_continue";
 const THEME_KEY = "kayzer_theme";
 const FONT_KEY  = "kayzer_font";
 const TREND_KEY = "kayzer_trend_win";
-
 const DOWNLOADS_URL = "https://your-download-site.com";
 const FEATURED_ID = 693134;
 
-function esc(s){ return String(s).replace(/[&<>"']/g, c => (
-  {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+/* ---------- HELPERS ---------- */
+function esc(s){ 
+  return String(s).replace(/[&<>"']/g, c => (
+    {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); 
+}
 
 function normalize(raw){
-  return { id:raw.id, title:raw.title||raw.name||"Untitled",
-    year:(raw.release_date||raw.first_air_date||"").slice(0,4),
-    poster:raw.poster_path?IMG_BASE+raw.poster_path:null,
-    backdrop:raw.backdrop_path?BACK_BASE+raw.backdrop_path:null,
-    rating:raw.vote_average, overview:raw.overview||"No description.",
-    type:raw.title?'movie':'tv' };
+  return { 
+    id: raw.id, 
+    title: raw.title || raw.name || "Untitled",
+    year: (raw.release_date || raw.first_air_date || "").slice(0,4),
+    poster: raw.poster_path ? IMG_BASE + raw.poster_path : null,
+    backdrop: raw.backdrop_path ? BACK_BASE + raw.backdrop_path : null,
+    rating: raw.vote_average, 
+    overview: raw.overview || "No description.",
+    type: raw.title ? 'movie' : 'tv' 
+  };
 }
 
 async function api(path, params={}){
   const url = new URL(API_BASE + path);
   url.searchParams.set("api_key", API_KEY);
   for (const k in params) url.searchParams.set(k, params[k]);
-  const r = await fetch(url);
-  if(!r.ok){
-    const body = await r.json().catch(()=>({}));
-    // This will push the error to your screen if the key is bad
-    const msg = body.status_message || ("HTTP Error " + r.status);
-    throw new Error(msg);
+  
+  try {
+    const r = await fetch(url);
+    if(!r.ok){
+      const body = await r.json().catch(()=>({}));
+      throw new Error(body.status_message || ("API Error " + r.status));
+    }
+    return await r.json();
+  } catch (err) {
+    console.error("Fetch failed:", err);
+    throw err;
   }
-  return r.json();
 }
 
 try {
@@ -83,6 +93,7 @@ try {
   document.documentElement.style.setProperty("--font-scale", parseFloat(localStorage.getItem(FONT_KEY)) || 1);
 } catch(e) {}
 
+/* ---------- STORAGE ---------- */
 function loadWL(){ try{return JSON.parse(localStorage.getItem(WL_KEY))||[]}catch{return[]} }
 function saveWL(l){ try { localStorage.setItem(WL_KEY, JSON.stringify(l)); } catch(e){} }
 function toggleWL(m){
@@ -92,12 +103,14 @@ function toggleWL(m){
   saveWL(list); return idx<0;
 }
 function isWL(id){ return loadWL().some(x=>x.id===id) }
+
 function loadCW(){ try{return JSON.parse(localStorage.getItem(CW_KEY))||[]}catch{return[]} }
 function addCW(m){
   let list = loadCW().filter(x=>x.id!==m.id);
   list.unshift({id:m.id,title:m.title,year:m.year,poster:m.poster,type:m.type,ts:Date.now(),progress:0});
   try { localStorage.setItem(CW_KEY, JSON.stringify(list.slice(0,10))); } catch(e){}
 }
+
 const prefetched = new Set();
 function prefetchDetails(m){
   if(prefetched.has(m.id)) return;
@@ -105,42 +118,44 @@ function prefetchDetails(m){
   api(`/${m.type}/${m.id}`).catch(()=>{});
 }
 
+/* ---------- DOM ELEMENTS ---------- */
 const $viewBrowseRails = document.getElementById("viewBrowseRails");
 const $viewBrowse      = document.getElementById("viewBrowse");
 const $viewMyList      = document.getElementById("viewMyList");
-const $grid             = document.getElementById("grid");
-const $status           = document.getElementById("status");
-const $prev             = document.getElementById("prev");
-const $next             = document.getElementById("next");
-const $form             = document.getElementById("searchForm");
-const $q                = document.getElementById("q");
-const $home             = document.getElementById("homeBtn");
-const $backToTop        = document.getElementById("backToTop");
-const $myListBtn        = document.getElementById("myListBtn");
-const $myListGrid       = document.getElementById("myListGrid");
-const $myListEmpty      = document.getElementById("myListEmpty");
-const $ac               = document.getElementById("autocomplete");
-const $continueSection  = document.getElementById("continueSection");
-const $continueRail     = document.getElementById("continueRail");
-const $becauseSection   = document.getElementById("becauseSection");
-const $becauseTitle     = document.getElementById("becauseTitle");
-const $becauseRail      = document.getElementById("becauseRail");
-const $genreChips       = document.getElementById("genreChips");
-const $yearFilter       = document.getElementById("yearFilter");
-const $filterSection    = document.getElementById("filterSection");
-const $filterTitle      = document.getElementById("filterTitle");
-const $filterGrid       = document.getElementById("filterGrid");
-const $filterPrev       = document.getElementById("filterPrev");
-const $filterNext       = document.getElementById("filterNext");
-const $themeBtn         = document.getElementById("themeBtn");
-const $fontBtn          = document.getElementById("fontBtn");
-const $downloadsBtn     = document.getElementById("downloadsBtn");
-const $randomBtn        = document.getElementById("randomBtn");
-const $trendToggle      = document.getElementById("trendToggle");
-const $featuredBanner   = document.getElementById("featuredBanner");
+const $grid            = document.getElementById("grid");
+const $status          = document.getElementById("status");
+const $prev            = document.getElementById("prev");
+const $next            = document.getElementById("next");
+const $form            = document.getElementById("searchForm");
+const $q               = document.getElementById("q");
+const $home            = document.getElementById("homeBtn");
+const $backToTop       = document.getElementById("backToTop");
+const $myListBtn       = document.getElementById("myListBtn");
+const $myListGrid      = document.getElementById("myListGrid");
+const $myListEmpty     = document.getElementById("myListEmpty");
+const $ac              = document.getElementById("autocomplete");
+const $continueSection = document.getElementById("continueSection");
+const $continueRail    = document.getElementById("continueRail");
+const $becauseSection  = document.getElementById("becauseSection");
+const $becauseTitle    = document.getElementById("becauseTitle");
+const $becauseRail     = document.getElementById("becauseRail");
+const $genreChips      = document.getElementById("genreChips");
+const $yearFilter      = document.getElementById("yearFilter");
+const $filterSection   = document.getElementById("filterSection");
+const $filterTitle     = document.getElementById("filterTitle");
+const $filterGrid      = document.getElementById("filterGrid");
+const $filterPrev      = document.getElementById("filterPrev");
+const $filterNext      = document.getElementById("filterNext");
+const $themeBtn        = document.getElementById("themeBtn");
+const $fontBtn         = document.getElementById("fontBtn");
+const $downloadsBtn    = document.getElementById("downloadsBtn");
+const $randomBtn       = document.getElementById("randomBtn");
+const $trendToggle     = document.getElementById("trendToggle");
+const $featuredBanner  = document.getElementById("featuredBanner");
 
 let page = 1, query = "", totalPages = 1;
 
+/* ---------- RENDER LOGIC ---------- */
 async function loadFeatured(){
   try{
     const d = await api(`/movie/${FEATURED_ID}`);
@@ -165,12 +180,15 @@ const GENRES = [
   { id: 878, name: "Sci-Fi" }, { id: 16, name: "Animation" },
   { id: 10749, name: "Romance" }, { id: 53, name: "Thriller" },
 ];
+
 let filterGenre = null, filterYear = "", filterPage = 1, filterTotal = 1;
+
 for(let y = new Date().getFullYear(); y >= 1970; y--){
   const o = document.createElement("option");
   o.value = y; o.textContent = y;
   $yearFilter.appendChild(o);
 }
+
 GENRES.forEach(g => {
   const b = document.createElement("button");
   b.className = "chip";
@@ -186,11 +204,14 @@ GENRES.forEach(g => {
   });
   $genreChips.appendChild(b);
 });
+
 $yearFilter.addEventListener("change", () => { filterYear = $yearFilter.value; applyFilter(); });
+
 async function applyFilter(){
   if(!filterGenre && !filterYear){ $filterSection.hidden = true; return; }
   $filterSection.hidden = false; filterPage = 1; loadFiltered();
 }
+
 async function loadFiltered(){
   $filterSection.hidden = false; $filterTitle.textContent = "Results"; $filterGrid.innerHTML = "";
   const params = { page: filterPage };
@@ -208,6 +229,7 @@ async function loadFiltered(){
     $filterGrid.innerHTML = `<div class="status" style="color:var(--acc)">API Error: ${esc(e.message)}</div>`;
   }
 }
+
 $filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; loadFiltered(); } });
 $filterNext.addEventListener("click", () => { if(filterPage<filterTotal){ filterPage++; loadFiltered(); } });
 
@@ -215,7 +237,9 @@ function showSkeletons(el, n=8){
   if(!el) return;
   el.innerHTML = "";
   for(let i=0;i<n;i++){
-    const s = document.createElement("div"); s.className = "skeleton-card"; el.appendChild(s);
+    const s = document.createElement("div"); 
+    s.className = "skeleton-card"; 
+    el.appendChild(s);
   }
 }
 
@@ -254,8 +278,8 @@ function renderRail(id, items, err){
   if(!$rail) return;
   $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
+  
   if(err){
-    // Prints the actual TMDB error right onto the page so you can see it
     $rail.innerHTML = `<div class="status" style="color:var(--acc);font-size:13px">Error: ${esc(err.message || err)}</div>`;
     return;
   }
@@ -399,9 +423,11 @@ function showRailsView(){
   renderContinueRail();
   loadBecause();
 }
+
 function showGridView(){
   $viewBrowseRails.hidden = true; $viewBrowse.hidden = false; $viewMyList.hidden = true;
 }
+
 function showMyListView(){
   $viewBrowseRails.hidden = true; $viewBrowse.hidden = true; $viewMyList.hidden = false;
   $myListGrid.innerHTML = ""; $myListEmpty.hidden = true;
@@ -439,6 +465,7 @@ $q.addEventListener("input", () => {
     }catch(e){ console.error(e); }
   }, 300);
 });
+
 document.addEventListener("click", e => {
   if(!e.target.closest(".search")) $ac.classList.remove("open");
 });
@@ -448,6 +475,7 @@ $form.addEventListener("submit", e => {
   $ac.classList.remove("open");
   if(query){ showGridView(); loadGrid(); } else { showRailsView(); }
 });
+
 $prev.addEventListener("click", () => { if(page>1){ page--; loadGrid(); } });
 $next.addEventListener("click", () => { if(page<totalPages){ page++; loadGrid(); } });
 $home.addEventListener("click", () => { query = ""; page = 1; $q.value = ""; showRailsView(); });
@@ -476,6 +504,4 @@ $themeBtn.addEventListener("click", () => {
 
 $fontBtn.addEventListener("click", () => {
   let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
-  f = f >= 1.25 ? 0.9 : f + 0.1;
-  try { localStorage.setItem(FONT_KEY, f); } catch(e){}
-  document.documentElement.style.
+  f = f >= 1.25 ? 0.9 : f + 
