@@ -1,6 +1,6 @@
 /* ---------- POPUP (top-of-file, failsafe) ---------- */
 (function initWelcome(){
-  const KEY = "kayzer_welcome_v5";
+  const KEY = "kayzer_welcome_v6"; // Bumped so you see it again
   const show = () => {
     let modal = document.getElementById("welcomeModal");
     if(!modal){
@@ -15,7 +15,6 @@
           <p>Stream movies and TV shows free. Join our Telegram for updates.</p>
           <div class="welcome-actions">
             <a href="https://t.me/KayzerMov" target="_blank" rel="noopener" class="welcome-tg">Join Telegram</a>
-            <a href="https://your-download-site.com" target="_blank" rel="noopener" class="welcome-dl">⬇ Download Movies Here</a>
           </div>
           <p class="welcome-credit">Powered by TMDB</p>
           <button class="welcome-skip" id="welcomeSkip">Maybe later</button>
@@ -40,7 +39,8 @@
 
 /* ---------- config ---------- */
 const API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "a080860efc8d087144438676ae848c27";
+// NOTE: If the page stays blank, this API key is dead.
+const API_KEY  = "a080860efc8d087144438676ae848c27"; 
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const BACK_BASE = "https://image.tmdb.org/t/p/w1280";
 const WL_KEY   = "kayzer_watchlist";
@@ -71,7 +71,9 @@ async function api(path, params={}){
   const r = await fetch(url);
   if(!r.ok){
     const body = await r.json().catch(()=>({}));
-    throw new Error(body.status_message || ("API " + r.status));
+    // This will push the error to your screen if the key is bad
+    const msg = body.status_message || ("HTTP Error " + r.status);
+    throw new Error(msg);
   }
   return r.json();
 }
@@ -203,8 +205,7 @@ async function loadFiltered(){
     $filterPrev.disabled = filterPage <= 1;
     $filterNext.disabled = filterPage >= filterTotal;
   }catch(e){
-    console.error(e);
-    $filterGrid.innerHTML = `<div class="status">API error: ${esc(e.message)}</div>`;
+    $filterGrid.innerHTML = `<div class="status" style="color:var(--acc)">API Error: ${esc(e.message)}</div>`;
   }
 }
 $filterPrev.addEventListener("click", () => { if(filterPage>1){ filterPage--; loadFiltered(); } });
@@ -254,11 +255,12 @@ function renderRail(id, items, err){
   $rail.classList.remove("skeleton-row");
   $rail.innerHTML = "";
   if(err){
-    $rail.innerHTML = `<div class="status" style="font-size:13px">API error: ${esc(err.message || err)}</div>`;
+    // Prints the actual TMDB error right onto the page so you can see it
+    $rail.innerHTML = `<div class="status" style="color:var(--acc);font-size:13px">Error: ${esc(err.message || err)}</div>`;
     return;
   }
   if(!items || !items.length){
-    $rail.innerHTML = `<div class="status" style="font-size:13px">Nothing to show.</div>`;
+    $rail.innerHTML = `<div class="status" style="font-size:13px">Nothing found.</div>`;
     return;
   }
   items.forEach(m => $rail.appendChild(makeStripCard(m)));
@@ -307,7 +309,6 @@ async function loadTrending(){
     const tM = await api(`/trending/movie/${trendWindow}`);
     renderRail("trendingMovies", (tM.results||[]).slice(0,20).map(normalize));
   }catch(e){
-    console.error("trending:", e);
     renderRail("trendingMovies", null, e);
   }
 }
@@ -335,7 +336,6 @@ async function loadRails(){
     renderRail("topRated",   (tr.results||[]).slice(0,20).map(normalize), tr.__err);
 
   } catch(e){
-    console.error("Rail loading error", e);
     ["trendingTV","upcoming","animeRail","nowPlaying","topRated"].forEach(id =>
       renderRail(id, null, e));
   }
@@ -478,7 +478,4 @@ $fontBtn.addEventListener("click", () => {
   let f = parseFloat(localStorage.getItem(FONT_KEY)) || 1;
   f = f >= 1.25 ? 0.9 : f + 0.1;
   try { localStorage.setItem(FONT_KEY, f); } catch(e){}
-  document.documentElement.style.setProperty("--font-scale", f);
-});
-
-window.addEventListene
+  document.documentElement.style.
