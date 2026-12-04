@@ -1,5 +1,5 @@
-const API_BASE = "https://api.themoviedb.org/3";
-const API_KEY  = "961334ce43e0adcaa714fddec89fcfd9";
+wwconst API_BASE = "https://api.themoviedb.org/3";
+const API_KEY  = "a080860efc8d087144438676ae848c27";
 const IMG_BASE = "https://image.tmdb.org/t/p/w500";
 const WL_KEY   = "kayzer_watchlist";
 const CW_KEY   = "kayzer_continue";
