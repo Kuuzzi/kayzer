@@ -1,4 +1,4 @@
-const CACHE = "kayzer-v8";
+const CACHE = "kayzer-v10";
 const ASSETS = [
   "/", "/index.html", "/index.css", "/index.js",
   "/stream.html", "/stream.css", "/stream.js",
